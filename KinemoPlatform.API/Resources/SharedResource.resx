@@ -268,4 +268,11 @@
   <data name="IamInvalidCredentials" xml:space="preserve"><value>Incorrect username or password.</value></data>
   <data name="IamAuthenticationRequired" xml:space="preserve"><value>Authentication is required.</value></data>
   <data name="IamInvalidToken" xml:space="preserve"><value>Provide an active, valid bearer token.</value></data>
+    <data name="Subscriptions.ActiveSubscriptionAlreadyExists.Title" xml:space="preserve">
+        <value>Active subscription already exists</value>
+    </data>
+    <data name="Subscriptions.ActiveSubscriptionAlreadyExists.Detail" xml:space="preserve">
+        <value>This cinema already has an active subscription. Please manage your current plan instead.</value>
+    </data>
+
 </root>
