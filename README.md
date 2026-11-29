@@ -1,4 +1,4 @@
-﻿# Kinemo Platform API
+# Kinemo Platform API
 
 RESTful backend of **Kinemo**, the B2B SaaS platform by *VonNeuman New Men* that lets small and medium cinema
 chains operate 4D rooms (motion seats, wind, vibration): movie and sensory content catalog, show scheduling,
@@ -87,3 +87,32 @@ services) and `Interfaces/REST` (controllers, resources, assemblers).
 * Branching: **GitFlow** (`main`, `develop`, `feature/*`, `release/*`, `hotfix/*`).
 * Commits: **Conventional Commits** (`feat`, `fix`, `docs`, `refactor`, `build`, `chore`, ...).
 * Versioning: **Semantic Versioning 2.0.0**; notable changes are recorded in [CHANGELOG.md](CHANGELOG.md).
+
+## Identity and access management
+
+IAM follows the .NET Learning Center example supplied by the professor, adapted to this project's shared aggregate, auditing, repositories, result pattern, resources and assemblers.
+
+- POST /api/v1/users registers a username and password and returns 201 with the public account.
+- POST /api/v1/tokens authenticates the account and returns id, username, token and expiresAt.
+- GET /api/v1/users/me returns the account associated with the bearer token.
+- DELETE /api/v1/tokens/current revokes the current session and returns 204.
+- The nine cinema contexts require Authorization: Bearer followed by a valid token. Signed-in accounts use the existing shared cinema workspace.
+- /openapi/v1.json and /scalar remain public. Scalar documents the Bearer scheme and the anonymous registration and sign-in operations.
+
+Usernames are trimmed and matched case-insensitively with a unique database index. Passwords use BCrypt and require at least 10 characters and at most 72 UTF-8 bytes. Tokens use HS256, issuer and audience validation, a zero expiry grace period and persistent sessions. Revocation applies to the current session. A deleted account or a revoked or expired session fails authentication. Error responses support the existing English/Spanish localization.
+
+Configure Jwt__Secret with a random secret of at least 32 UTF-8 bytes for a deployment. Development generates an ephemeral signing key when the setting is absent. Set Jwt:Secret in user secrets to retain token validity across development restarts. Jwt:Issuer defaults to kinemo-platform, Jwt:Audience to kinemo-platform-clients and Jwt:ExpirationMinutes to 60 (valid range 5–1440).
+
+The AddIamAndSeatAllocationStatus migration creates iam_users and iam_token_sessions, plus the status column already required by the seat allocation model. Existing allocations receive Pending. Startup applies migrations by default. Database:ApplyMigrationsOnStartup can be set to false when a separate process manages migrations.
+
+Use the HTTP requests in KinemoPlatform.API/KinemoPlatform.API.http from Rider. Put cinemaUsername and cinemaPassword in a private HTTP-client environment, run registration once, then run sign-in. Its response handler stores cinemaToken for the remaining requests. The private environment file is ignored by Git.
+
+## Route review and verification
+
+The current develop changes from the team already expose sensory tracks, room inspections and blocks, show seat allocation, equipment tests, incidents, ticketing integrations and syncs, and execution emergency events as resources or sub-resources within their own bounded contexts. Actions marked Obsolete remain callable for existing clients and are excluded from the generated OpenAPI document. Operation IDs include the controller and action names to stay unique across contexts.
+
+The active-subscription duplicate validation from Andrea C.'s a4faf5e commit is integrated with its original authorship. A repeated registration of an active subscription returns 409.
+
+Run dotnet test KinemoPlatform.sln. The integration suite uses real JWT middleware, the application's services and facades, and a disposable SQLite database. It covers authentication across all nine contexts, password hashing, duplicate usernames, revocation, localization, invalid tokens, canonical OpenAPI resources, movie/room/show/seat integration and duplicate active subscriptions. SQLite uses UTC tick conversions in the test context to support DateTimeOffset comparisons. Generate and review the MySQL migration SQL before deploying against an existing database.
+
+Verified on 2026-11-29 with dotnet test KinemoPlatform.sln: 16 passed, zero failed or skipped. EF Core reported no pending model changes and generated the additive MySQL migration SQL successfully. The integration tests run against disposable SQLite; the MySQL script was generated and reviewed without applying it to an existing database.

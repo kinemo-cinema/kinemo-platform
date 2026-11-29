@@ -197,4 +197,31 @@ public sealed class IamAndRoutesTests
         Assert.Equal(HttpStatusCode.Conflict, overlap.StatusCode);
     }
 
+    [Fact]
+    public async Task DuplicateActiveSubscriptionsReturnConflictWithTheIntegratedCorrection()
+    {
+        using var factory = new CinemaApiFactory();
+        using var client = factory.OpenClient();
+        var account = await RegisterAndSignIn(client);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", account.Token);
+        int planId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var plan = new KinemoPlatform.API.Subscriptions.Domain.Model.Aggregates.SubscriptionPlan(
+                KinemoPlatform.API.Subscriptions.Domain.Model.ValueObjects.EPlanType.Starter, "Test plan", 25m, 2);
+            db.Add(plan);
+            await db.SaveChangesAsync();
+            planId = plan.Id;
+        }
+        var request = new { cinemaId = 1, planId };
+        var created = await client.PostAsJsonAsync("/api/v1/subscriptions", request);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var duplicate = await client.PostAsJsonAsync("/api/v1/subscriptions", request);
+        Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+        using var check = factory.Services.CreateScope();
+        Assert.Equal(1, await check.ServiceProvider.GetRequiredService<AppDbContext>()
+            .Set<KinemoPlatform.API.Subscriptions.Domain.Model.Aggregates.Subscription>().CountAsync());
+    }
+
 }
