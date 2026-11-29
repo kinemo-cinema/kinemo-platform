@@ -1,0 +1,32 @@
+using KinemoPlatform.API.Iam.Domain.Model.Aggregates;
+using KinemoPlatform.API.Iam.Domain.Repositories;
+using KinemoPlatform.API.Shared.Infrastructure.Persistence.EFC.Configuration;
+using KinemoPlatform.API.Shared.Infrastructure.Persistence.EFC.Repositories;
+using Microsoft.EntityFrameworkCore;
+using MySql.Data.MySqlClient;
+
+namespace KinemoPlatform.API.Iam.Infrastructure.Persistence.EFC.Repositories;
+
+public sealed class UserRepository(AppDbContext context) : BaseRepository<User>(context), IUserRepository
+{
+    public Task<User?> FindByUsernameAsync(string username, CancellationToken cancellationToken = default)
+    {
+        var normalized = User.Normalize(username);
+        return Context.Set<User>().SingleOrDefaultAsync(u => u.NormalizedUsername == normalized, cancellationToken);
+    }
+
+    public async Task<bool> TryRegisterAsync(User user, CancellationToken cancellationToken = default)
+    {
+        await AddAsync(user, cancellationToken);
+        try
+        {
+            await Context.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is MySqlException { Number: 1062 })
+        {
+            Context.Entry(user).State = EntityState.Detached;
+            return false;
+        }
+    }
+}

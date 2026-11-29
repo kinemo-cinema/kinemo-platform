@@ -1,0 +1,32 @@
+using Microsoft.OpenApi;
+
+namespace KinemoPlatform.API.Iam.Infrastructure.Documentation;
+
+public static class IamOpenApiTransformer
+{
+    public static void Apply(OpenApiDocument document)
+    {
+        document.Components ??= new OpenApiComponents();
+        document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+        document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
+            Description = "Sign in at POST /api/v1/tokens and use the returned token."
+        };
+        foreach (var (path, item) in document.Paths)
+        {
+            if (item.Operations is null) continue;
+            foreach (var (method, operation) in item.Operations)
+            {
+                var anonymous = method == HttpMethod.Post && path is "/api/v1/users" or "/api/v1/tokens";
+                operation.Security = anonymous ? [] :
+                    [new OpenApiSecurityRequirement
+                    {
+                        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+                    }];
+            }
+        }
+    }
+}

@@ -260,4 +260,12 @@
   <data name="EmergencyEventNotFound" xml:space="preserve"><value>The emergency event was not found.</value></data>
   <data name="TicketingSyncNotFound" xml:space="preserve"><value>The synchronization record was not found.</value></data>
   <data name="ShowOccupancyNotFound" xml:space="preserve"><value>No occupancy has been synchronized for this show.</value></data>
+  <data name="IamUsernameRequired" xml:space="preserve"><value>Username is required.</value></data>
+  <data name="IamPasswordRequired" xml:space="preserve"><value>Password is required.</value></data>
+  <data name="IamRequestFailed" xml:space="preserve"><value>Account request failed.</value></data>
+  <data name="IamUsernameTaken" xml:space="preserve"><value>This username is already registered.</value></data>
+  <data name="IamInvalidPassword" xml:space="preserve"><value>Use at least 10 characters and at most 72 UTF-8 bytes for the password.</value></data>
+  <data name="IamInvalidCredentials" xml:space="preserve"><value>Incorrect username or password.</value></data>
+  <data name="IamAuthenticationRequired" xml:space="preserve"><value>Authentication is required.</value></data>
+  <data name="IamInvalidToken" xml:space="preserve"><value>Provide an active, valid bearer token.</value></data>
 </root>

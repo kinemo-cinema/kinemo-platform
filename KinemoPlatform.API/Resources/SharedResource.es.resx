@@ -281,4 +281,12 @@
   <data name="EmergencyEventNotFound" xml:space="preserve"><value>No se encontró el evento de emergencia.</value></data>
   <data name="TicketingSyncNotFound" xml:space="preserve"><value>No se encontró el registro de sincronización.</value></data>
   <data name="ShowOccupancyNotFound" xml:space="preserve"><value>No se ha sincronizado la ocupación de esta función.</value></data>
+  <data name="IamUsernameRequired" xml:space="preserve"><value>El nombre de usuario es obligatorio.</value></data>
+  <data name="IamPasswordRequired" xml:space="preserve"><value>La contraseña es obligatoria.</value></data>
+  <data name="IamRequestFailed" xml:space="preserve"><value>No se pudo procesar la solicitud de la cuenta.</value></data>
+  <data name="IamUsernameTaken" xml:space="preserve"><value>El nombre de usuario ya está registrado.</value></data>
+  <data name="IamInvalidPassword" xml:space="preserve"><value>La contraseña debe tener al menos 10 caracteres y un máximo de 72 bytes UTF-8.</value></data>
+  <data name="IamInvalidCredentials" xml:space="preserve"><value>Usuario o contraseña incorrectos.</value></data>
+  <data name="IamAuthenticationRequired" xml:space="preserve"><value>Debes iniciar sesión.</value></data>
+  <data name="IamInvalidToken" xml:space="preserve"><value>Proporciona un token Bearer válido y vigente.</value></data>
 </root>

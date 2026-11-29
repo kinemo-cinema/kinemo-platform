@@ -1,3 +1,5 @@
+using KinemoPlatform.API.Iam.Infrastructure.Authorization.Configuration;
+using KinemoPlatform.API.Iam.Infrastructure.Documentation;
 using Cortex.Mediator.Commands;
 using Cortex.Mediator.DependencyInjection;
 using Microsoft.AspNetCore.Mvc;
@@ -100,12 +102,18 @@ if (builder.Environment.IsDevelopment())
         .AddEnvironmentVariables();
 }
 
+
+builder.Services.AddIam(builder.Configuration, builder.Environment);
+
 // Localization: messages come from Resources/SharedResource*.resx
 builder.Services.AddLocalization();
 
 // Add services to the container.
 builder.Services.AddControllers(options =>
-        options.Conventions.Add(new KebabCaseRouteNamingConvention()))
+        {
+            options.Conventions.Add(new KebabCaseRouteNamingConvention());
+            options.Conventions.Add(new LegacyEndpointConvention());
+        })
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.Converters.Add(
@@ -167,6 +175,7 @@ builder.Services.AddOpenApi(options =>
                 Name = "Apache 2.0", Url = new Uri("https://www.apache.org/licenses/LICENSE-2.0.html")
             }
         };
+        IamOpenApiTransformer.Apply(document);
         return Task.CompletedTask;
     });
 });
@@ -276,7 +285,8 @@ using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
     var context = services.GetRequiredService<AppDbContext>();
-    context.Database.Migrate();
+    if (builder.Configuration.GetValue("Database:ApplyMigrationsOnStartup", true))
+        context.Database.Migrate();
 }
 
 // HTTP Request Pipeline
@@ -298,6 +308,7 @@ if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
 }
+app.UseAuthentication();
 app.UseAuthorization();
 
 // OpenAPI document (/openapi/v1.json) and Scalar API reference (/scalar).
@@ -305,6 +316,8 @@ app.UseAuthorization();
 // 'if (app.Environment.IsDevelopment())' to restrict them to local development.
 app.MapOpenApi();
 app.MapScalarApiReference();
-app.MapControllers();
+app.MapControllers().RequireAuthorization();
 
 app.Run();
+
+public partial class Program;

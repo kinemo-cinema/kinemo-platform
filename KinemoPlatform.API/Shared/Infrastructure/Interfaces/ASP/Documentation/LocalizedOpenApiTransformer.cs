@@ -44,8 +44,8 @@ public static class LocalizedOpenApiTransformer
         var localizer = context.ApplicationServices.GetRequiredService<IStringLocalizer<SharedResource>>();
         var prefix = $"{action.ControllerName}.{action.ActionName}";
 
-        // Action names are unique across the API, so they make stable operation ids for client generators.
-        operation.OperationId = action.ActionName;
+        // Qualify action names because several resources expose GetAll and GetById.
+        operation.OperationId = $"{action.ControllerName}_{action.ActionName}";
 
         var summary = localizer[$"{prefix}.Summary"];
         if (!summary.ResourceNotFound) operation.Summary = summary.Value;

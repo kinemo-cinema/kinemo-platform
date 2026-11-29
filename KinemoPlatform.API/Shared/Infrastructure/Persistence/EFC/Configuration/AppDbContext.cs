@@ -1,4 +1,5 @@
-﻿// BC01: Movies
+﻿using KinemoPlatform.API.Iam.Infrastructure.Persistence.EFC.Configuration.Extensions;
+// BC01: Movies
 using KinemoPlatform.API.Movies.Infrastructure.Persistence.EFC.Configuration.Extensions;
 // BC02: Scheduling
 using KinemoPlatform.API.Scheduling.Infrastructure.Persistence.EFC.Configuration.Extensions;
@@ -77,8 +78,7 @@ public class AppDbContext(DbContextOptions options) : DbContext(options)
         builder.ApplyAnalyticsConfiguration();        // BC08
         builder.ApplySubscriptionsConfiguration();    // BC09
 
-        // TODO: Uncomment when IAM is built
-        // builder.ApplyIAMConfiguration();           // IAM
+        builder.ApplyIamConfiguration();              // IAM
 
         // General Naming Convention for the database objects
         builder.UseSnakeCaseNamingConvention();
