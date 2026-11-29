@@ -1,6 +1,7 @@
 ﻿using KinemoPlatform.API.Maintenance.Application.Errors;
 using KinemoPlatform.API.Maintenance.Domain.Model.Aggregates;
 using KinemoPlatform.API.Maintenance.Domain.Model.Commands;
+using KinemoPlatform.API.Maintenance.Domain.Model.Entities;
 using KinemoPlatform.API.Shared.Application.Patterns;
 
 namespace KinemoPlatform.API.Maintenance.Application.Services;
@@ -31,4 +32,7 @@ public interface IEquipmentCommandService
     /// </summary>
     Task<Result<Equipment, EEquipmentError>> Handle(RunEquipmentTestCommand command,
         CancellationToken cancellationToken = default);
+    
+    Task<Result<Incident, EEquipmentError>> Handle(CreateIncidentCommand command, CancellationToken cancellationToken = default);
+    Task<Result<EquipmentTest, EEquipmentError>> Handle(CreateEquipmentTestCommand command, CancellationToken cancellationToken = default);
 }

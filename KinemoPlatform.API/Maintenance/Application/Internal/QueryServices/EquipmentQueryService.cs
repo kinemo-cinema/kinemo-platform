@@ -23,4 +23,24 @@ public class EquipmentQueryService(IEquipmentRepository equipmentRepository) : I
         var equipment = await equipmentRepository.FindByIdWithDetailsAsync(query.EquipmentId, cancellationToken);
         return equipment?.Incidents ?? new List<Incident>();
     }
+    
+    public async Task<IEnumerable<Incident>> Handle(GetIncidentsQuery query, CancellationToken cancellationToken = default)
+    {
+        return await equipmentRepository.FindIncidentsAsync(query.EquipmentId, query.Severity, query.Status, cancellationToken);
+    }
+
+    public async Task<Incident?> Handle(GetIncidentByIdQuery query, CancellationToken cancellationToken = default)
+    {
+        return await equipmentRepository.FindIncidentByIdAsync(query.IncidentId, cancellationToken);
+    }
+
+    public async Task<IEnumerable<EquipmentTest>> Handle(GetEquipmentTestsQuery query, CancellationToken cancellationToken = default)
+    {
+        return await equipmentRepository.FindTestsAsync(query.EquipmentId, query.Result, cancellationToken);
+    }
+
+    public async Task<EquipmentTest?> Handle(GetEquipmentTestByIdQuery query, CancellationToken cancellationToken = default)
+    {
+        return await equipmentRepository.FindTestByIdAsync(query.TestId, cancellationToken);
+    }
 }
