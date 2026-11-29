@@ -20,4 +20,22 @@ public class TicketingQueryService(ITicketingRepository ticketingRepository) : I
     {
         return await ticketingRepository.FindOccupancyByShowIdAsync(query.ShowId, cancellationToken);
     }
+    
+    public async Task<IEnumerable<TicketingIntegration>> Handle(GetIntegrationsQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        return await ticketingRepository.FindByFilterWithDetailsAsync(query.CinemaId, cancellationToken);
+    }
+
+    /// <summary>Null when the integration does not exist.</summary>
+    public async Task<IEnumerable<SyncLog>?> Handle(GetSyncLogsQuery query, CancellationToken cancellationToken = default)
+    {
+        if (!await ticketingRepository.ExistsByIdAsync(query.IntegrationId, cancellationToken)) return null;
+        return await ticketingRepository.FindSyncLogsAsync(query.IntegrationId, query.ShowId, query.Status, cancellationToken);
+    }
+
+    public async Task<SyncLog?> Handle(GetSyncLogByIdQuery query, CancellationToken cancellationToken = default)
+    {
+        return await ticketingRepository.FindSyncLogByIdAsync(query.IntegrationId, query.SyncId, cancellationToken);
+    }
 }

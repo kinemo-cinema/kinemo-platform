@@ -2,6 +2,7 @@
 using KinemoPlatform.API.Ticketing.Application.Errors;
 using KinemoPlatform.API.Ticketing.Domain.Model.Aggregates;
 using KinemoPlatform.API.Ticketing.Domain.Model.Commands;
+using KinemoPlatform.API.Ticketing.Domain.Model.Entities;
 
 namespace KinemoPlatform.API.Ticketing.Application.Services;
 
@@ -28,5 +29,8 @@ public interface ITicketingCommandService
     ///     <c>SyncLog</c> of the integration, a <c>SyncFailedEvent</c> is published and the result is a success.
     /// </remarks>
     Task<Result<TicketingIntegration, ETicketingError>> Handle(SyncOccupancyCommand command,
+        CancellationToken cancellationToken = default);
+    
+    Task<Result<SyncLog, ETicketingError>> Handle(CreateSyncCommand command,
         CancellationToken cancellationToken = default);
 }

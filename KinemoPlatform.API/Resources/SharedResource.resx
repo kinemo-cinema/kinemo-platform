@@ -258,4 +258,6 @@
   <data name="ExecutionStatusChangeNotSupported" xml:space="preserve"><value>This status cannot be set directly. Use Paused, InProgress or Finished; emergency stops are created as emergency events.</value></data>
   <data name="InvalidExecutionStatus" xml:space="preserve"><value>The execution status is not valid.</value></data>
   <data name="EmergencyEventNotFound" xml:space="preserve"><value>The emergency event was not found.</value></data>
+  <data name="TicketingSyncNotFound" xml:space="preserve"><value>The synchronization record was not found.</value></data>
+  <data name="ShowOccupancyNotFound" xml:space="preserve"><value>No occupancy has been synchronized for this show.</value></data>
 </root>

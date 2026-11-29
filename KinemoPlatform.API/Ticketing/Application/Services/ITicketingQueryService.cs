@@ -11,4 +11,8 @@ public interface ITicketingQueryService
     Task<TicketingIntegration?> Handle(GetIntegrationByIdQuery query, CancellationToken cancellationToken = default);
     
     Task<ShowOccupancy?> Handle(GetOccupancyByShowIdQuery query, CancellationToken cancellationToken = default);
+    
+    Task<IEnumerable<TicketingIntegration>> Handle(GetIntegrationsQuery query, CancellationToken cancellationToken = default);
+    Task<IEnumerable<SyncLog>?> Handle(GetSyncLogsQuery query, CancellationToken cancellationToken = default);
+    Task<SyncLog?> Handle(GetSyncLogByIdQuery query, CancellationToken cancellationToken = default);
 }
