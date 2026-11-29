@@ -1,6 +1,7 @@
 using KinemoPlatform.API.Ticketing.Domain.Model.Aggregates;
 using KinemoPlatform.API.Shared.Domain.Repositories;
 using KinemoPlatform.API.Ticketing.Domain.Model.Entities;
+using KinemoPlatform.API.Ticketing.Domain.Model.ValueObjects;
 
 namespace KinemoPlatform.API.Ticketing.Domain.Repositories;
 
@@ -21,4 +22,11 @@ public interface ITicketingRepository : IBaseRepository<TicketingIntegration>
     ///     Retrieves the occupancy record for a specific show.
     /// </summary>
     Task<ShowOccupancy?> FindOccupancyByShowIdAsync(int showId, CancellationToken cancellationToken = default);
+    
+    Task<IEnumerable<TicketingIntegration>> FindByFilterWithDetailsAsync(int? cinemaId,
+        CancellationToken cancellationToken = default);
+    Task<bool> ExistsByIdAsync(int integrationId, CancellationToken cancellationToken = default);
+    Task<IEnumerable<SyncLog>> FindSyncLogsAsync(int integrationId, int? showId, ESyncStatus? status,
+        CancellationToken cancellationToken = default);
+    Task<SyncLog?> FindSyncLogByIdAsync(int integrationId, int syncId, CancellationToken cancellationToken = default);
 }
