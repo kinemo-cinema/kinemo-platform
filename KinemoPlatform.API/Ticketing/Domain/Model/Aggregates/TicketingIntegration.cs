@@ -41,9 +41,10 @@ public partial class TicketingIntegration
     /// <summary>
     ///     Records a successful sync attempt and updates (or creates) the show's occupancy.
     /// </summary>
-    public void RegisterSuccessfulSync(int showId, int totalSeats, int occupiedSeats)
+    public SyncLog RegisterSuccessfulSync(int showId, int totalSeats, int occupiedSeats)
     {
-        SyncLogs.Add(new SyncLog(showId, ESyncStatus.Success));
+        var syncLog = new SyncLog(showId, ESyncStatus.Success);
+        SyncLogs.Add(syncLog);
         LastConnectionAt = DateTimeOffset.UtcNow;
         Status = EIntegrationStatus.Connected;
 
@@ -56,15 +57,21 @@ public partial class TicketingIntegration
         {
             occupancy.UpdateOccupancy(totalSeats, occupiedSeats);
         }
+
+        return syncLog;
     }
 
     /// <summary>
     ///     Records a failed sync attempt.
     /// </summary>
-    public void RegisterFailedSync(int showId, string errorDetails)
+    public SyncLog RegisterFailedSync(int showId, string errorDetails)
     {
-        SyncLogs.Add(new SyncLog(showId, ESyncStatus.Failed, errorDetails));
+        var syncLog = new SyncLog(showId, ESyncStatus.Failed, errorDetails);
+        SyncLogs.Add(syncLog);
         LastConnectionAt = DateTimeOffset.UtcNow;
         // Optionally change status to Error if there are too many failures, but keep Connected for now
+        return syncLog;
     }
+    
+    
 }
