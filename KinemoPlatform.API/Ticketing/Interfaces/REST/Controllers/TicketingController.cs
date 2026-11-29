@@ -19,6 +19,7 @@ public class TicketingController(
     IStringLocalizer<SharedResource> localizer) : ControllerBase
 {
     [HttpGet("integrations")]
+    [Obsolete("Use GET /api/v1/ticketing-integrations")]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
         var items = await ticketingQueryService.Handle(new GetAllIntegrationsQuery(), cancellationToken);
@@ -30,6 +31,7 @@ public class TicketingController(
     [EndpointDescription("Register a new external ticketing integration.")]
     [ProducesResponseType(typeof(TicketingIntegrationResource), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [Obsolete("Use POST /api/v1/ticketing-integrations")]
     public async Task<IActionResult> CreateIntegration([FromBody] CreateIntegrationResource resource,
         CancellationToken cancellationToken)
     {
@@ -44,6 +46,7 @@ public class TicketingController(
     [EndpointSummary("Get Integration by Id")]
     [ProducesResponseType(typeof(TicketingIntegrationResource), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [Obsolete("Use GET /api/v1/ticketing-integrations/{integrationId}")]
     public async Task<IActionResult> GetIntegrationById([FromRoute] int integrationId,
         CancellationToken cancellationToken)
     {
@@ -58,6 +61,7 @@ public class TicketingController(
     [EndpointDescription("Fetch the latest occupancy data for a show from the external provider.")]
     [ProducesResponseType(typeof(TicketingIntegrationResource), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [Obsolete("Use POST /api/v1/ticketing-integrations/{integrationId}/syncs")]
     public async Task<IActionResult> SyncOccupancy([FromRoute] int integrationId,
         [FromBody] SyncOccupancyResource resource, CancellationToken cancellationToken)
     {
@@ -72,6 +76,7 @@ public class TicketingController(
     [EndpointDescription("Retrieve the current stored occupancy for a specific show.")]
     [ProducesResponseType(typeof(ShowOccupancyResource), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [Obsolete("Use GET /api/v1/shows/{showId}/occupancy")]
     public async Task<IActionResult> GetOccupancyByShowId([FromRoute] int showId, CancellationToken cancellationToken)
     {
         var occupancy = await ticketingQueryService.Handle(new GetOccupancyByShowIdQuery(showId), cancellationToken);
