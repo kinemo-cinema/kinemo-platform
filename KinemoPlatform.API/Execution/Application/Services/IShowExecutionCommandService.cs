@@ -1,6 +1,7 @@
 ﻿using KinemoPlatform.API.Execution.Application.Errors;
 using KinemoPlatform.API.Execution.Domain.Model.Aggregates;
 using KinemoPlatform.API.Execution.Domain.Model.Commands;
+using KinemoPlatform.API.Execution.Domain.Model.Entities;
 using KinemoPlatform.API.Shared.Application.Patterns;
 
 namespace KinemoPlatform.API.Execution.Application.Services;
@@ -38,5 +39,11 @@ public interface IShowExecutionCommandService
     ///     Handles triggering an emergency stop (US14).
     /// </summary>
     Task<Result<ShowExecution, EExecutionError>> Handle(TriggerEmergencyStopCommand command,
+        CancellationToken cancellationToken = default);
+    
+    Task<Result<ShowExecution, EExecutionError>> Handle(ChangeExecutionStatusCommand command,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<EmergencyEvent, EExecutionError>> Handle(CreateEmergencyEventCommand command,
         CancellationToken cancellationToken = default);
 }
