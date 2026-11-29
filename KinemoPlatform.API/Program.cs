@@ -184,6 +184,7 @@ builder.Services.AddOpenApi(options =>
     options.AddOperationTransformer(LocalizedOpenApiTransformer.TransformOperationAsync);
     options.AddDocumentTransformer((document, _, _) =>
     {
+        document.Servers = [new OpenApiServer { Url = "/" }];
         document.Info = new OpenApiInfo
         {
             Title = "KinemoPlatform.API",
@@ -376,4 +377,3 @@ if (File.Exists(Path.Combine(app.Environment.WebRootPath ?? "wwwroot", "index.ht
 app.Run();
 
 public partial class Program;
-

@@ -17,11 +17,14 @@ public sealed class ItunesMovieCatalogClient(HttpClient http) : IMovieCatalogCli
             throw new JsonException("The movie catalog returned an invalid result.");
         foreach (var item in results.EnumerateArray())
         {
-            if (!item.TryGetProperty("trackName", out var title) || string.IsNullOrWhiteSpace(title.GetString()))
+            if (item.ValueKind != JsonValueKind.Object || !item.TryGetProperty("trackName", out var title) ||
+                title.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(title.GetString()))
                 continue;
-            int? duration = item.TryGetProperty("trackTimeMillis", out var time) && time.TryGetInt64(out var millis)
+            int? duration = item.TryGetProperty("trackTimeMillis", out var time) &&
+                time.ValueKind == JsonValueKind.Number && time.TryGetInt64(out var millis)
                 && millis is > 0 and <= 36000000 ? (int)Math.Ceiling(millis / 60000d) : null;
-            var source = item.TryGetProperty("trackViewUrl", out var url) ? url.GetString() : null;
+            var source = item.TryGetProperty("trackViewUrl", out var url) &&
+                url.ValueKind == JsonValueKind.String ? url.GetString() : null;
             var trustedSource = Uri.TryCreate(source, UriKind.Absolute, out var uri) &&
                 uri.Scheme == "https" && uri.Host == "itunes.apple.com" ? uri.AbsoluteUri : null;
             suggestions.Add(new MovieCatalogSuggestion(title.GetString()!, duration, trustedSource));

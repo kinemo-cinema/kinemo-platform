@@ -23,6 +23,11 @@ public sealed class MovieCatalogController(
         [FromQuery, Required, StringLength(100, MinimumLength = 2)] string term,
         CancellationToken cancellationToken)
     {
+        if (term.Trim().Length < 2)
+        {
+            ModelState.AddModelError(nameof(term), localizer["InvalidModelStateTitle"]);
+            return ValidationProblem(ModelState);
+        }
         var key = "movie-catalog:" + term.Trim().ToUpperInvariant();
         if (cache.TryGetValue(key, out IReadOnlyList<MovieCatalogSuggestion>? cached)) return Ok(cached);
         try

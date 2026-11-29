@@ -38,6 +38,7 @@ public sealed class IamAndRoutesTests
         var response = await client.GetAsync("/openapi/v1.json");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var spec = await Body(response);
+        Assert.Equal("/", spec["servers"]![0]!["url"]!.GetValue<string>());
         var paths = spec["paths"]!.AsObject();
         foreach (var resource in new[] { "movies", "shows", "rooms", "ticketing-integrations",
                      "executions", "equipment", "subscriptions", "subscription-plans", "users", "tokens" })
