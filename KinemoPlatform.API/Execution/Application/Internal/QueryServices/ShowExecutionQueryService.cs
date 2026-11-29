@@ -22,4 +22,9 @@ public class ShowExecutionQueryService(IExecutionRepository executionRepository)
     {
         return await executionRepository.FindActiveByShowIdAsync(query.ShowId, cancellationToken);
     }
+    
+    public async Task<IEnumerable<ShowExecution>> Handle(GetExecutionsQuery query, CancellationToken cancellationToken = default)
+    {
+        return await executionRepository.FindByFilterAsync(query.ShowId, query.Status, query.Active, cancellationToken);
+    }
 }
