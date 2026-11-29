@@ -62,6 +62,7 @@ public class EquipmentController(
     [ProducesResponseType(typeof(EquipmentResource), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [Obsolete("Use POST /api/v1/incidents")] 
     public async Task<IActionResult> ReportIncident([FromRoute] int equipmentId,
         [FromBody] RegisterIncidentResource resource, CancellationToken cancellationToken)
     {
@@ -77,6 +78,7 @@ public class EquipmentController(
     [ProducesResponseType(typeof(EquipmentResource), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [Obsolete("Use POST /api/v1/equipment-tests")]
     public async Task<IActionResult> RunTest([FromRoute] int equipmentId,
         [FromBody] RunEquipmentTestResource resource, CancellationToken cancellationToken)
     {

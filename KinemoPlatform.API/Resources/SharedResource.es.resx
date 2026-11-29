@@ -274,4 +274,6 @@
   <data name="RoomInspectionNotFound" xml:space="preserve"><value>No se encontró la inspección de la sala.</value></data>
   <data name="RoomBlockCannotBeReactivated" xml:space="preserve"><value>Un bloqueo solo se puede levantar (active=false). Cree un bloqueo nuevo.</value></data>
   <data name="SensoryTrackNotFound" xml:space="preserve"><value>No se encontró la pista sensorial.</value></data>
+  <data name="IncidentNotFound" xml:space="preserve"><value>No se encontró la incidencia.</value></data>
+  <data name="EquipmentTestNotFound" xml:space="preserve"><value>No se encontró la prueba del equipo.</value></data>
 </root>
