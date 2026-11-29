@@ -6,20 +6,12 @@ using KinemoPlatform.API.Ticketing.Application.Services;
 using KinemoPlatform.API.Ticketing.Domain.ExternalServices;
 using KinemoPlatform.API.Ticketing.Domain.Model.Aggregates;
 using KinemoPlatform.API.Ticketing.Domain.Model.Commands;
+using KinemoPlatform.API.Ticketing.Domain.Model.Entities;
 using KinemoPlatform.API.Ticketing.Domain.Model.Events;
 using KinemoPlatform.API.Ticketing.Domain.Repositories;
 
 namespace KinemoPlatform.API.Ticketing.Application.Internal.CommandServices;
 
-/// <summary>
-///     Implementation of the ticketing command service.
-/// </summary>
-/// <remarks>
-///     Expected failures (integration not found) are returned as <see cref="ETicketingError" /> inside a
-///     <see cref="Result{TValue,TError}" />. A failure of the external provider is recorded as a failed sync attempt
-///     and returned as data. Other unexpected failures (e.g. database errors) are not caught here; they surface as
-///     exceptions and are turned into a ProblemDetails 500 response globally.
-/// </remarks>
 public class TicketingCommandService(
     ITicketingRepository ticketingRepository,
     IExternalTicketingClient externalClient,
@@ -28,7 +20,6 @@ public class TicketingCommandService(
 {
     // Matches the maximum length of the SyncLog.ErrorDetails column.
     private const int MaxErrorDetailsLength = 1000;
-
     private const string NoDataMessage = "External system returned no data.";
 
     public async Task<Result<TicketingIntegration, ETicketingError>> Handle(CreateIntegrationCommand command,
@@ -40,49 +31,56 @@ public class TicketingCommandService(
         return Ok(integration);
     }
 
+    // Legacy handler (deprecated route): returns the integration.
     public async Task<Result<TicketingIntegration, ETicketingError>> Handle(SyncOccupancyCommand command,
         CancellationToken cancellationToken = default)
     {
-        var integration = await ticketingRepository.FindByIdWithDetailsAsync(command.IntegrationId, cancellationToken);
-        if (integration is null) return Fail(ETicketingError.IntegrationNotFound);
+        var (error, integration, _) = await SyncAsync(command.IntegrationId, command.ShowId, cancellationToken);
+        return error is { } failure ? Fail<TicketingIntegration>(failure) : Ok(integration!);
+    }
+
+    // Handler for the syncs collection: returns the sync record (Success or Failed).
+    public async Task<Result<SyncLog, ETicketingError>> Handle(CreateSyncCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        var (error, _, syncLog) = await SyncAsync(command.IntegrationId, command.ShowId, cancellationToken);
+        return error is { } failure ? Fail<SyncLog>(failure) : Ok(syncLog!);
+    }
+
+    private async Task<(ETicketingError? Error, TicketingIntegration? Integration, SyncLog? SyncLog)> SyncAsync(
+        int integrationId, int showId, CancellationToken cancellationToken)
+    {
+        var integration = await ticketingRepository.FindByIdWithDetailsAsync(integrationId, cancellationToken);
+        if (integration is null) return (ETicketingError.IntegrationNotFound, null, null);
 
         // Only the call to the external provider decides whether the sync failed.
         var (externalData, failureReason) =
-            await FetchOccupancyAsync(integration.ProviderName, command.ShowId, cancellationToken);
+            await FetchOccupancyAsync(integration.ProviderName, showId, cancellationToken);
 
         if (externalData is null)
         {
             var reason = failureReason ?? NoDataMessage;
-
-            integration.RegisterFailedSync(command.ShowId, reason);
+            var failedLog = integration.RegisterFailedSync(showId, reason);
             ticketingRepository.Update(integration);
             await unitOfWork.CompleteAsync(cancellationToken);
 
             await domainEventPublisher.PublishAsync(
-                new SyncFailedEvent(integration.Id, command.ShowId, reason), cancellationToken);
+                new SyncFailedEvent(integration.Id, showId, reason), cancellationToken);
 
-            return Ok(integration);
+            return (null, integration, failedLog);
         }
 
-        integration.RegisterSuccessfulSync(command.ShowId, externalData.TotalSeats, externalData.OccupiedSeats);
+        var syncLog = integration.RegisterSuccessfulSync(showId, externalData.TotalSeats, externalData.OccupiedSeats);
         ticketingRepository.Update(integration);
         await unitOfWork.CompleteAsync(cancellationToken);
 
         await domainEventPublisher.PublishAsync(
-            new OccupancySynchronizedEvent(integration.Id, command.ShowId, externalData.OccupiedSeats),
+            new OccupancySynchronizedEvent(integration.Id, showId, externalData.OccupiedSeats),
             cancellationToken);
 
-        return Ok(integration);
+        return (null, integration, syncLog);
     }
 
-    /// <summary>
-    ///     Calls the external provider and converts its failures into a reason, without throwing.
-    /// </summary>
-    /// <remarks>
-    ///     Cancellation requested by the caller is not a provider failure, so it is not caught here. A provider
-    ///     timeout (which also surfaces as an OperationCanceledException) is still recorded, because the caller's
-    ///     token is not cancelled in that case.
-    /// </remarks>
     private async Task<(ExternalOccupancyData? Data, string? FailureReason)> FetchOccupancyAsync(
         string providerName, int showId, CancellationToken cancellationToken)
     {
@@ -100,9 +98,9 @@ public class TicketingCommandService(
     private static string Truncate(string text) =>
         text.Length <= MaxErrorDetailsLength ? text : text[..MaxErrorDetailsLength];
 
-    private static Result<TicketingIntegration, ETicketingError> Ok(TicketingIntegration integration) =>
-        new Result<TicketingIntegration, ETicketingError>.Success(integration);
+    private static Result<T, ETicketingError> Ok<T>(T value) =>
+        new Result<T, ETicketingError>.Success(value);
 
-    private static Result<TicketingIntegration, ETicketingError> Fail(ETicketingError error) =>
-        new Result<TicketingIntegration, ETicketingError>.Failure(error);
+    private static Result<T, ETicketingError> Fail<T>(ETicketingError error) =>
+        new Result<T, ETicketingError>.Failure(error);
 }
