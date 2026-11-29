@@ -47,10 +47,12 @@ public class EquipmentController(
     [EndpointSummary("Get Equipment by Id")]
     [ProducesResponseType(typeof(EquipmentResource), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetEquipmentById([FromRoute] int equipmentId, CancellationToken cancellationToken)
     {
         var equipment = await queryService.Handle(new GetEquipmentByIdQuery(equipmentId), cancellationToken);
-        if (equipment is null) return NotFound();
+        if (equipment is null)
+            return Problem(title: localizer["EquipmentNotFound"].Value, statusCode: StatusCodes.Status404NotFound);
         return Ok(EquipmentResourceFromEntityAssembler.ToResourceFromEntity(equipment));
     }
 
