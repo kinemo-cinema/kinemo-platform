@@ -2,8 +2,6 @@ using KinemoPlatform.API.Shared.Infrastructure.Persistence.EFC.Configuration;
 using Microsoft.EntityFrameworkCore;
 
 namespace KinemoPlatform.API.Movies.Infrastructure.External.FileStorage;
-
-// Render Free's filesystem is ephemeral; uploaded files live with the cloud database.
 public class PostgresSensoryFileStorage(PostgresAppDbContext db) : ISensoryFileStorage
 {
     public async Task<string> UploadAsync(Stream content, string fileName, int movieId,

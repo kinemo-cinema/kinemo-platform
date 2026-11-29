@@ -7,8 +7,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace KinemoPlatform.API.Iam.Interfaces.REST.Controllers;
-
-/// <summary>Issues bearer tokens and revokes the current session.</summary>
 [ApiController]
 [Route("api/v1/tokens")]
 [Tags("Tokens")]

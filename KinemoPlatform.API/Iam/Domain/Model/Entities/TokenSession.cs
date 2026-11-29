@@ -1,6 +1,4 @@
 namespace KinemoPlatform.API.Iam.Domain.Model.Entities;
-
-/// <summary>Persists the lifetime and revocation of one bearer token.</summary>
 public sealed class TokenSession
 {
     private TokenSession() { }

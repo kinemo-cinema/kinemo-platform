@@ -20,7 +20,8 @@ public static class IamOpenApiTransformer
             if (item.Operations is null) continue;
             foreach (var (method, operation) in item.Operations)
             {
-                var anonymous = method == HttpMethod.Post && path is "/api/v1/users" or "/api/v1/tokens";
+                var anonymous = path == "/health" ||
+                    method == HttpMethod.Post && path is "/api/v1/users" or "/api/v1/tokens";
                 operation.Security = anonymous ? [] :
                     [new OpenApiSecurityRequirement
                     {

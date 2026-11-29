@@ -7,8 +7,6 @@ using Npgsql;
 using NpgsqlTypes;
 
 namespace KinemoPlatform.API.Shared.Infrastructure.Persistence.EFC.Configuration;
-
-// Optional one-time transfer into a NEW cloud database. Never merges over existing records.
 public static class PostgresBootstrap
 {
     public static async Task ImportAsync(PostgresAppDbContext db, string? snapshot, ILogger logger)
@@ -40,8 +38,6 @@ public static class PostgresBootstrap
         foreach (var table in allowed)
             if (Convert.ToInt64(await Execute($"SELECT count(*) FROM {Quote(table)}")) != 0)
                 throw new InvalidOperationException("Snapshot import requires an empty database; existing data will not be overwritten.");
-
-        // Order all tables by their real PostgreSQL foreign keys, including EF owned entities.
         var dependencies = allowed.ToDictionary(t => t, _ => new HashSet<string>());
         await using (var command = new NpgsqlCommand("SELECT c.relname, p.relname FROM pg_constraint f JOIN pg_class c ON c.oid=f.conrelid JOIN pg_class p ON p.oid=f.confrelid WHERE f.contype='f' AND c.relnamespace='public'::regnamespace", connection, transaction))
         await using (var reader = await command.ExecuteReaderAsync())

@@ -1,13 +1,11 @@
-﻿using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
 namespace KinemoPlatform.API.Migrations.Postgres
 {
-    /// <inheritdoc />
     public partial class PersistentSensoryFiles : Migration
     {
-        /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
@@ -22,8 +20,6 @@ namespace KinemoPlatform.API.Migrations.Postgres
                     table.PrimaryKey("PK_stored_sensory_blobs", x => x.path);
                 });
         }
-
-        /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(

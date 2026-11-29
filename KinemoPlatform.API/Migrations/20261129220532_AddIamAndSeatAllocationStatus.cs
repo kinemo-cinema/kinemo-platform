@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 using MySql.EntityFrameworkCore.Metadata;
 
@@ -6,10 +6,8 @@ using MySql.EntityFrameworkCore.Metadata;
 
 namespace KinemoPlatform.API.Migrations
 {
-    /// <inheritdoc />
     public partial class AddIamAndSeatAllocationStatus : Migration
     {
-        /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AddColumn<string>(
@@ -75,8 +73,6 @@ namespace KinemoPlatform.API.Migrations
                 column: "normalized_username",
                 unique: true);
         }
-
-        /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(

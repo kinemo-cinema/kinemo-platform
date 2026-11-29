@@ -434,6 +434,82 @@ namespace KinemoPlatform.API.Migrations.Postgres
                     b.ToTable("synchronization_events");
                 });
 
+            modelBuilder.Entity("KinemoPlatform.API.Iam.Domain.Model.Aggregates.User", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("NormalizedUsername")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("normalized_username");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("password_hash");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("username");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_iam_users");
+
+                    b.HasIndex("NormalizedUsername")
+                        .IsUnique()
+                        .HasDatabaseName("i_x_iam_users_normalized_username");
+
+                    b.ToTable("iam_users", (string)null);
+                });
+
+            modelBuilder.Entity("KinemoPlatform.API.Iam.Domain.Model.Entities.TokenSession", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_iam_token_sessions");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("i_x_iam_token_sessions_expires_at");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("i_x_iam_token_sessions_user_id");
+
+                    b.ToTable("iam_token_sessions", (string)null);
+                });
+
             modelBuilder.Entity("KinemoPlatform.API.Maintenance.Domain.Model.Aggregates.Equipment", b =>
                 {
                     b.Property<int>("Id")
@@ -1078,6 +1154,14 @@ namespace KinemoPlatform.API.Migrations.Postgres
                         .HasColumnType("integer")
                         .HasColumnName("show_id");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Pending")
+                        .HasColumnName("status");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -1544,6 +1628,16 @@ namespace KinemoPlatform.API.Migrations.Postgres
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_sync_events_executions");
+                });
+
+            modelBuilder.Entity("KinemoPlatform.API.Iam.Domain.Model.Entities.TokenSession", b =>
+                {
+                    b.HasOne("KinemoPlatform.API.Iam.Domain.Model.Aggregates.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("f_k_iam_token_sessions_iam_users_user_id");
                 });
 
             modelBuilder.Entity("KinemoPlatform.API.Maintenance.Domain.Model.Entities.ChannelTest", b =>

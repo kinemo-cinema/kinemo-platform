@@ -8,8 +8,6 @@ using KinemoPlatform.API.Iam.Domain.Repositories;
 using KinemoPlatform.API.Shared.Application.Patterns;
 
 namespace KinemoPlatform.API.Iam.Application.Internal.CommandServices;
-
-/// <summary>Coordinates account registration, password verification and token issuance.</summary>
 public sealed class UserCommandService(
     IUserRepository users, IHashingService hashing, ITokenService tokens) : IUserCommandService
 {

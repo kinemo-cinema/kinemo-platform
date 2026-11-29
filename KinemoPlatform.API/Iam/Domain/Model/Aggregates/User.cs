@@ -3,8 +3,6 @@ using KinemoPlatform.API.Shared.Domain.Model;
 using KinemoPlatform.API.Shared.Domain.Model.Aggregates.Internal;
 
 namespace KinemoPlatform.API.Iam.Domain.Model.Aggregates;
-
-/// <summary>Account aggregate with a normalized unique username and an audited password hash.</summary>
 public sealed class User : AggregateRoot, IAuditableEntity
 {
     private User() { }

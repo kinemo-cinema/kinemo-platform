@@ -10,8 +10,6 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace KinemoPlatform.API.Shared.Infrastructure.Persistence.EFC.Configuration;
-
-// Opt-in deployment verification. All writes stay in a fresh, temporary PostgreSQL schema.
 public static class PostgresSmokeCheck
 {
     public static async Task RunAsync(string connectionString, ILogger logger)
@@ -52,7 +50,6 @@ public static class PostgresSmokeCheck
                 movie.UpdateDetails("Isolated verification edited", 95, EMovieGenre.Action);
                 await db.SaveChangesAsync();
             }
-            // A separate context proves persistence rather than only inspecting tracked objects.
             await using (var db = new PostgresAppDbContext(options))
             {
                 var movie = await db.Set<Movie>().Include(m => m.SensoryContent).ThenInclude(s => s.Tracks)
@@ -76,7 +73,6 @@ public static class PostgresSmokeCheck
         }
         finally
         {
-            // The only schema deleted is the unique one created by this invocation.
             await using var drop = new NpgsqlCommand($"DROP SCHEMA {quotedSchema} CASCADE", connection);
             await drop.ExecuteNonQueryAsync();
         }

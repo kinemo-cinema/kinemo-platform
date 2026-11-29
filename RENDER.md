@@ -5,10 +5,11 @@ La imagen Docker compila el frontend Vue y el backend .NET 10. Ambos se sirven d
 ## Configuración del servicio
 
 - Runtime: Docker; Dockerfile: `./Dockerfile`; contexto: `.`.
-- Plan: Free. La base PostgreSQL y el servicio deben compartir región y workspace.
+- Plan: Free. Cinema usa una base PostgreSQL independiente en Neon, en Oregon.
 - `ASPNETCORE_ENVIRONMENT=Production`
 - `Database__Provider=PostgreSQL`
-- `ConnectionStrings__DefaultConnection`: URL **interna** de PostgreSQL, guardada como variable privada de Render.
+- `ConnectionStrings__DefaultConnection`: conexión PostgreSQL de Neon, guardada como variable privada de Render. Las URL PostgreSQL se conectan con TLS y verificación del certificado.
+- `Jwt__Secret`: secreto aleatorio de al menos 32 bytes, guardado como variable privada.
 - `Hosting__UseHttpsRedirection=false`: Render termina TLS y redirige el tráfico público a HTTPS.
 - `PORT=10000`
 
@@ -26,6 +27,8 @@ Para comprobar escrituras sin tocar los registros de la aplicación, `Database__
 
 ## Límites de esta instalación gratuita
 
-La base creada para esta exposición caduca el **13 de diciembre de 2026**. Exporta los datos y prepara otra base antes de esa fecha si necesitan seguir utilizándola. El servicio web gratuito puede dormirse cuando no tiene visitas; la primera carga puede tardar mientras se reactiva.
+El servicio web gratuito puede dormirse cuando no tiene visitas; la primera carga puede tardar mientras se reactiva. La base está sujeta a las cuotas del plan gratuito de Neon. No depende de la instancia PostgreSQL de otros proyectos en Render.
 
-Para revisar el despliegue: `/health` debe responder `200` con `{"status":"ok"}`; `/api/v1/movies` debe devolver los registros reales; una ruta como `/catalog/movies` debe abrir directamente la aplicación. Una dirección API inexistente debe devolver `404`, sin devolver el HTML del frontend.
+Para revisar el despliegue: `/health` debe responder `200` con `{"status":"ok"}`; `/api/v1/movies` debe responder `401` sin sesión y devolver los registros reales con un token válido. Una ruta como `/catalog/movies` debe abrir directamente la aplicación y pedir iniciar sesión. Una dirección API inexistente debe devolver `404`, sin devolver el HTML del frontend.
+
+El formulario de películas consulta `/api/v1/movie-catalog/suggestions?term=...` para buscar título y duración en iTunes. La búsqueda requiere una sesión, guarda resultados durante cinco minutos y limita las consultas a quince por minuto. Si el proveedor no devuelve coincidencias, el registro manual sigue disponible.

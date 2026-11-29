@@ -1,5 +1,6 @@
 using KinemoPlatform.API.Iam.Infrastructure.Authorization.Configuration;
 using KinemoPlatform.API.Iam.Infrastructure.Documentation;
+using Microsoft.AspNetCore.RateLimiting;
 using Cortex.Mediator.Commands;
 using Cortex.Mediator.DependencyInjection;
 using Microsoft.AspNetCore.Mvc;
@@ -104,6 +105,23 @@ if (builder.Environment.IsDevelopment())
 
 
 builder.Services.AddIam(builder.Configuration, builder.Environment);
+builder.Services.AddMemoryCache();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddFixedWindowLimiter("movie-catalog", limit =>
+    {
+        limit.PermitLimit = 15;
+        limit.Window = TimeSpan.FromMinutes(1);
+        limit.QueueLimit = 0;
+    });
+});
+builder.Services.AddHttpClient<KinemoPlatform.API.Movies.Application.Internal.OutboundServices.IMovieCatalogClient,
+    KinemoPlatform.API.Movies.Infrastructure.External.Catalog.ItunesMovieCatalogClient>(http =>
+{
+    http.BaseAddress = new Uri("https://itunes.apple.com/");
+    http.Timeout = TimeSpan.FromSeconds(10);
+});
 builder.Services.AddCors(options => options.AddPolicy("Frontend", policy =>
     policy.WithOrigins(builder.Configuration.GetSection("Hosting:FrontendOrigins").Get<string[]>() ?? [])
         .AllowAnyHeader().AllowAnyMethod()));
@@ -330,6 +348,7 @@ app.UseCors("Frontend");
 app.UseAuthentication();
 
 app.UseAuthorization();
+app.UseRateLimiter();
 
 // OpenAPI document (/openapi/v1.json) and Scalar API reference (/scalar).
 // Available in every environment so the deployed API can be explored; wrap these two calls in
@@ -339,7 +358,8 @@ app.MapScalarApiReference();
 app.MapControllers().RequireAuthorization();
 
 app.MapGet("/health", async (AppDbContext db, CancellationToken ct) =>
-    await db.Database.CanConnectAsync(ct) ? Results.Ok(new { status = "ok" }) : Results.StatusCode(503));
+    await db.Database.CanConnectAsync(ct) ? Results.Ok(new { status = "ok" }) : Results.StatusCode(503))
+    .WithName("Health").AllowAnonymous();
 if (File.Exists(Path.Combine(app.Environment.WebRootPath ?? "wwwroot", "index.html")))
 {
     app.MapFallback(async context =>

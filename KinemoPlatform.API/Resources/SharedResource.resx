@@ -275,4 +275,5 @@
         <value>This cinema already has an active subscription. Please manage your current plan instead.</value>
     </data>
 
+  <data name="MovieCatalogUnavailable" xml:space="preserve"><value>The external movie catalog is temporarily unavailable.</value></data>
 </root>

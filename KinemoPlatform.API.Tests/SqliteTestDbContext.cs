@@ -3,8 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace KinemoPlatform.API.Tests;
-
-// SQLite has no native DateTimeOffset comparisons. Preserve UTC ordering in the test store.
 public sealed class SqliteTestDbContext(DbContextOptions<SqliteTestDbContext> options) : AppDbContext(options)
 {
     protected override void OnModelCreating(ModelBuilder builder)

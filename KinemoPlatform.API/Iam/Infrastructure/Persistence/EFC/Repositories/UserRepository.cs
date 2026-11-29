@@ -4,6 +4,7 @@ using KinemoPlatform.API.Shared.Infrastructure.Persistence.EFC.Configuration;
 using KinemoPlatform.API.Shared.Infrastructure.Persistence.EFC.Repositories;
 using Microsoft.EntityFrameworkCore;
 using MySql.Data.MySqlClient;
+using Npgsql;
 
 namespace KinemoPlatform.API.Iam.Infrastructure.Persistence.EFC.Repositories;
 
@@ -23,7 +24,8 @@ public sealed class UserRepository(AppDbContext context) : BaseRepository<User>(
             await Context.SaveChangesAsync(cancellationToken);
             return true;
         }
-        catch (DbUpdateException exception) when (exception.InnerException is MySqlException { Number: 1062 })
+        catch (DbUpdateException exception) when (exception.InnerException is MySqlException { Number: 1062 } or
+            PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
             Context.Entry(user).State = EntityState.Detached;
             return false;

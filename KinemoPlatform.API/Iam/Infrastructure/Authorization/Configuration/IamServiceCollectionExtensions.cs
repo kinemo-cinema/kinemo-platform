@@ -27,7 +27,7 @@ public static class IamServiceCollectionExtensions
         var settings = configuration.GetSection("Jwt").Get<TokenSettings>() ?? new TokenSettings();
         if (string.IsNullOrWhiteSpace(settings.Secret) && environment.IsDevelopment())
             settings.Secret = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
-        if (Encoding.UTF8.GetByteCount(settings.Secret) < 32)
+        if (string.IsNullOrWhiteSpace(settings.Secret) || Encoding.UTF8.GetByteCount(settings.Secret) < 32)
             throw new InvalidOperationException("Set Jwt__Secret to a signing secret of at least 32 UTF-8 bytes.");
         if (settings.ExpirationMinutes is < 5 or > 1440 ||
             string.IsNullOrWhiteSpace(settings.Issuer) || string.IsNullOrWhiteSpace(settings.Audience))

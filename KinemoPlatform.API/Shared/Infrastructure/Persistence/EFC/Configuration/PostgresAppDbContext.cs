@@ -4,8 +4,6 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql;
 
 namespace KinemoPlatform.API.Shared.Infrastructure.Persistence.EFC.Configuration;
-
-// A distinct context keeps PostgreSQL migrations separate from the existing MySQL history.
 public class PostgresAppDbContext(DbContextOptions<PostgresAppDbContext> options) : AppDbContext(options)
 {
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
@@ -40,7 +38,7 @@ public class PostgresAppDbContext(DbContextOptions<PostgresAppDbContext> options
             Username = Uri.UnescapeDataString(credentials[0]),
             Password = credentials.Length > 1 ? Uri.UnescapeDataString(credentials[1]) : "",
             MaxPoolSize = 10,
-            SslMode = uri.Host.EndsWith(".render.com", StringComparison.OrdinalIgnoreCase) ? SslMode.Require : SslMode.Prefer
+            SslMode = SslMode.VerifyFull
         };
         return builder.ConnectionString;
     }

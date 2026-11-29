@@ -296,4 +296,5 @@
 	    <value>Este cine ya cuenta con una suscripción activa. Gestiona tu plan actual.</value>
     </data>
 
+  <data name="MovieCatalogUnavailable" xml:space="preserve"><value>El catálogo externo de películas no está disponible temporalmente.</value></data>
 </root>

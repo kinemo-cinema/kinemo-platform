@@ -1,8 +1,6 @@
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
 
 namespace KinemoPlatform.API.Shared.Infrastructure.Interfaces.ASP.Configuration;
-
-/// <summary>Documents canonical resources while keeping deprecated client routes callable.</summary>
 public sealed class LegacyEndpointConvention : IApplicationModelConvention
 {
     public void Apply(ApplicationModel application)

@@ -67,6 +67,7 @@ The API is a single deployable project organized by bounded context (see [docs/a
 KinemoPlatform.API/
   Shared/          Cross-cutting kernel: Result, auditing, repositories, OpenAPI and routing configuration
   Resources/       Localized messages (SharedResource*.resx)
+  Iam/             Accounts, password hashing, bearer tokens and persistent sessions
   Movies/          BC01  Movie & sensory content management
   Scheduling/      BC02  Scheduling & calendar
   Rooms/           BC03  Room & resource readiness
@@ -115,4 +116,4 @@ The active-subscription duplicate validation from Andrea C.'s a4faf5e commit is 
 
 Run dotnet test KinemoPlatform.sln. The integration suite uses real JWT middleware, the application's services and facades, and a disposable SQLite database. It covers authentication across all nine contexts, password hashing, duplicate usernames, revocation, localization, invalid tokens, canonical OpenAPI resources, movie/room/show/seat integration and duplicate active subscriptions. SQLite uses UTC tick conversions in the test context to support DateTimeOffset comparisons. Generate and review the MySQL migration SQL before deploying against an existing database.
 
-Verified on 2026-11-29 with dotnet test KinemoPlatform.sln: 16 passed, zero failed or skipped. EF Core reported no pending model changes and generated the additive MySQL migration SQL successfully. The integration tests run against disposable SQLite; the MySQL script was generated and reviewed without applying it to an existing database.
+Verified on 2026-11-29: 18 tests passed, zero failed or skipped. EF Core reported no pending PostgreSQL model changes. PostgreSQL migrations were applied successfully to the independent Neon development branch, and registration and sign-out were verified through the Vue interface. The MySQL script was generated and reviewed without applying it to an existing database.

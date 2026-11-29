@@ -8,8 +8,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace KinemoPlatform.API.Iam.Interfaces.REST.Controllers;
-
-/// <summary>Registers accounts and exposes the authenticated user's public profile.</summary>
 [ApiController]
 [Route("api/v1/users")]
 [Tags("Users")]
