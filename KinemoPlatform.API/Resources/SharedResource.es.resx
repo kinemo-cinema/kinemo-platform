@@ -276,4 +276,7 @@
   <data name="SensoryTrackNotFound" xml:space="preserve"><value>No se encontró la pista sensorial.</value></data>
   <data name="IncidentNotFound" xml:space="preserve"><value>No se encontró la incidencia.</value></data>
   <data name="EquipmentTestNotFound" xml:space="preserve"><value>No se encontró la prueba del equipo.</value></data>
+  <data name="ExecutionStatusChangeNotSupported" xml:space="preserve"><value>Este estado no se puede establecer directamente. Use Paused, InProgress o Finished; las paradas de emergencia se crean como eventos de emergencia.</value></data>
+  <data name="InvalidExecutionStatus" xml:space="preserve"><value>El estado de la ejecución no es válido.</value></data>
+  <data name="EmergencyEventNotFound" xml:space="preserve"><value>No se encontró el evento de emergencia.</value></data>
 </root>

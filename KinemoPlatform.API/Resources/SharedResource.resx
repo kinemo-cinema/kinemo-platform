@@ -255,4 +255,7 @@
   <data name="SensoryTrackNotFound" xml:space="preserve"><value>The sensory track was not found.</value></data>
   <data name="IncidentNotFound" xml:space="preserve"><value>The incident was not found.</value></data>
   <data name="EquipmentTestNotFound" xml:space="preserve"><value>The equipment test was not found.</value></data>
+  <data name="ExecutionStatusChangeNotSupported" xml:space="preserve"><value>This status cannot be set directly. Use Paused, InProgress or Finished; emergency stops are created as emergency events.</value></data>
+  <data name="InvalidExecutionStatus" xml:space="preserve"><value>The execution status is not valid.</value></data>
+  <data name="EmergencyEventNotFound" xml:space="preserve"><value>The emergency event was not found.</value></data>
 </root>
