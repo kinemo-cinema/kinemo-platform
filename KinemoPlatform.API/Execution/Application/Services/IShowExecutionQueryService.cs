@@ -19,4 +19,6 @@ public interface IShowExecutionQueryService
     ///     Handles retrieving the current (or most recent) execution for a specific show.
     /// </summary>
     Task<ShowExecution?> Handle(GetExecutionByShowIdQuery query, CancellationToken cancellationToken = default);
+    
+    Task<IEnumerable<ShowExecution>> Handle(GetExecutionsQuery query, CancellationToken cancellationToken = default);
 }

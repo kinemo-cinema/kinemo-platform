@@ -1,4 +1,5 @@
 using KinemoPlatform.API.Execution.Domain.Model.Aggregates;
+using KinemoPlatform.API.Execution.Domain.Model.ValueObjects;
 using KinemoPlatform.API.Shared.Domain.Repositories;
 
 namespace KinemoPlatform.API.Execution.Domain.Repositories;
@@ -35,4 +36,7 @@ public interface IExecutionRepository : IBaseRepository<ShowExecution>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns><c>true</c> if an active execution exists; otherwise, <c>false</c>.</returns>
     Task<bool> ExistsActiveByShowIdAsync(int showId, CancellationToken cancellationToken = default);
+    
+    Task<IEnumerable<ShowExecution>> FindByFilterAsync(int? showId, EExecutionStatus? status, bool? active,
+        CancellationToken cancellationToken = default);
 }
