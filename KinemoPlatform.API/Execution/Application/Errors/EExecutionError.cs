@@ -10,5 +10,7 @@ public enum EExecutionError
     ActiveExecutionExists,
 
     /// <summary>The execution state does not allow the operation (HTTP 409).</summary>
-    InvalidExecutionState
+    InvalidExecutionState,
+    
+    UnsupportedStatusChange
 }

@@ -66,12 +66,14 @@ public partial class ShowExecution
 
     
     
-    public void TriggerEmergencyStop(string reason)
+    public EmergencyEvent TriggerEmergencyStop(string reason)
     {
         if (!CanTriggerEmergencyStop())
             throw new InvalidOperationException("Only an in-progress or paused execution can be emergency stopped.");
         Status = EExecutionStatus.EmergencyStopped;
-        EmergencyEvents.Add(new EmergencyEvent(reason));
+        var emergency = new EmergencyEvent(reason);
+        EmergencyEvents.Add(emergency);
+        return emergency;
     }
 
     public void AddHardwareLog(string message, string severity)
