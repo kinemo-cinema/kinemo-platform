@@ -31,6 +31,21 @@ public static class ActionResultFromExecutionResultAssembler
                 EExecutionError.UnsupportedStatusChange => controller.Problem(
                     title: localizer["ExecutionStatusChangeNotSupported"].Value,
                     statusCode: StatusCodes.Status400BadRequest),
+                EExecutionError.ShowNotFound => controller.Problem(
+                    title: localizer["ExecutionShowNotFound"].Value,
+                    statusCode: StatusCodes.Status404NotFound),
+                EExecutionError.ShowNotScheduled => controller.Problem(
+                    title: localizer["ExecutionShowNotScheduled"].Value,
+                    statusCode: StatusCodes.Status409Conflict),
+                EExecutionError.RoomNotReady => controller.Problem(
+                    title: localizer["ExecutionRoomNotReady"].Value,
+                    statusCode: StatusCodes.Status409Conflict),
+                EExecutionError.CriticalFailureDetected => controller.Problem(
+                    title: localizer["ExecutionCriticalFailureDetected"].Value,
+                    statusCode: StatusCodes.Status409Conflict),
+                EExecutionError.SensoryContentNotReady => controller.Problem(
+                    title: localizer["ExecutionSensoryContentNotReady"].Value,
+                    statusCode: StatusCodes.Status409Conflict),
                 _ => controller.Problem(
                     title: localizer["UnexpectedServerError"].Value,
                     statusCode: StatusCodes.Status500InternalServerError)

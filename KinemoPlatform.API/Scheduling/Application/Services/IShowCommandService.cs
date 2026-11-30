@@ -43,4 +43,6 @@ public interface IShowCommandService
     /// <param name="cancellationToken">Token to cancel the asynchronous operation.</param>
     /// <returns>The cancelled <see cref="Show" />, or <see cref="EShowError.ShowNotFound" />.</returns>
     Task<Result<Show, EShowError>> Handle(CancelShowCommand command, CancellationToken cancellationToken = default);
+    
+    Task<Result<Show, EShowError>> Handle(FinishShowCommand command, CancellationToken cancellationToken = default);
 }
