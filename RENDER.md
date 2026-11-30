@@ -17,6 +17,8 @@ El `Dockerfile` fija `FRONTEND_REF` a un commit del repositorio público del fro
 
 ## Datos
 
+El catálogo de precio fijo utiliza los valores definidos por el proyecto: Starter, 490 y hasta 3 pantallas; Growth, 1190 y hasta 12 pantallas. Enterprise requiere cotización y no se configura como un plan gratuito. `scripts/configure-cinema-subscription.sql` registra los planes de precio fijo y asigna al cine 1 el de mayor precio si no tiene una suscripción activa. La asignación mantiene el ciclo de un mes del dominio y no crea pagos ni cargos. Suscripciones solo aparece y está autorizada para el gerente; el técnico utiliza el mismo cine con permisos operativos.
+
 PostgreSQL tiene un contexto y migraciones propios; MySQL conserva sus migraciones y sigue siendo el proveedor local predeterminado. No se importan los datos del antiguo fake backend.
 
 La variable opcional `Database__BootstrapSnapshot` permite trasladar una copia JSON comprimida con gzip y codificada en base64 a una base **vacía**. La importación valida las tablas contra el modelo, respeta las dependencias, conserva identificadores y ajusta las secuencias. Se ejecuta en una transacción y registra la huella de la copia para evitar duplicados en reinicios. Se niega a sobrescribir una base con registros. Retira esa variable privada tras verificar la importación. Nunca subas copias con datos ni credenciales al repositorio.
