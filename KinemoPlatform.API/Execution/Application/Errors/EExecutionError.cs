@@ -12,5 +12,10 @@ public enum EExecutionError
     /// <summary>The execution state does not allow the operation (HTTP 409).</summary>
     InvalidExecutionState,
     
-    UnsupportedStatusChange
+    UnsupportedStatusChange,
+    ShowNotFound,
+    ShowNotScheduled,
+    RoomNotReady,
+    CriticalFailureDetected,
+    SensoryContentNotReady
 }

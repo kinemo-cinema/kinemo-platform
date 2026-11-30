@@ -37,9 +37,10 @@ public class ExecutionsController(
 
     [HttpPost]
     [EndpointSummary("Start Execution")]
-    [EndpointDescription("Start a new 4D show execution (US13).")]
+    [EndpointDescription("\"Starts the 4D effects of a scheduled show (US13). Requires an unblocked room, no open critical incident in the room's equipment and a movie with sensory tracks. sensoryContentId is deprecated and ignored.\"")]
     [ProducesResponseType(typeof(ShowExecutionResource), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> StartExecution([FromBody] StartExecutionResource resource,
         CancellationToken cancellationToken)
     {

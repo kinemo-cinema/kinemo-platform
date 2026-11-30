@@ -285,4 +285,9 @@
   <data name="Subscriptions.PaymentNotFound.Detail" xml:space="preserve"><value>No se encontró la transacción de pago de esta suscripción.</value></data>
   <data name="Subscriptions.PlanChangeNotFound.Title" xml:space="preserve"><value>Cambio de plan no encontrado</value></data>
   <data name="Subscriptions.PlanChangeNotFound.Detail" xml:space="preserve"><value>No se encontró el cambio de plan de esta suscripción.</value></data>
+  <data name="ExecutionShowNotFound" xml:space="preserve"><value>No se encontró la función.</value></data>
+  <data name="ExecutionShowNotScheduled" xml:space="preserve"><value>Solo se puede iniciar una función programada.</value></data>
+  <data name="ExecutionRoomNotReady" xml:space="preserve"><value>La sala está bloqueada durante esta función y no puede iniciar la ejecución.</value></data>
+  <data name="ExecutionCriticalFailureDetected" xml:space="preserve"><value>Hay una falla crítica abierta en los equipos de esta sala. Resuélvala antes de iniciar.</value></data>
+  <data name="ExecutionSensoryContentNotReady" xml:space="preserve"><value>La película de la función no tiene pistas sensoriales para ejecutar.</value></data>
 </root>

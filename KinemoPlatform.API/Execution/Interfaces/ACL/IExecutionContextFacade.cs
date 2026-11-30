@@ -9,4 +9,5 @@ public interface IExecutionContextFacade
     /// <summary>Emergencies triggered in [from, to).</summary>
     Task<IReadOnlyList<EmergencyOccurrence>> FetchEmergencies(
         DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default);
+    
 }
