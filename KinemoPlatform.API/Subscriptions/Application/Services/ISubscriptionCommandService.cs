@@ -2,6 +2,7 @@
 using KinemoPlatform.API.Subscriptions.Application.Errors;
 using KinemoPlatform.API.Subscriptions.Domain.Model.Aggregates;
 using KinemoPlatform.API.Subscriptions.Domain.Model.Commands;
+using KinemoPlatform.API.Subscriptions.Domain.Model.Entities;
 
 namespace KinemoPlatform.API.Subscriptions.Application.Services;
 
@@ -17,7 +18,7 @@ public interface ISubscriptionCommandService
     /// <summary>
     ///     Handles processing a payment for a subscription (US40).
     /// </summary>
-    Task<Result<Subscription, ESubscriptionError>> Handle(
+    Task<Result<PaymentTransaction, ESubscriptionError>> Handle(
         ProcessPaymentCommand command,
         CancellationToken cancellationToken = default);
 
@@ -26,5 +27,9 @@ public interface ISubscriptionCommandService
     /// </summary>
     Task<Result<Subscription, ESubscriptionError>> Handle(
         ChangePlanCommand command,
+        CancellationToken cancellationToken = default);
+    
+    Task<Result<SubscriptionUpgrade, ESubscriptionError>> Handle(
+        CreatePlanChangeCommand command,
         CancellationToken cancellationToken = default);
 }
