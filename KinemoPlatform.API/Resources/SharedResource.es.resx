@@ -281,4 +281,8 @@
   <data name="EmergencyEventNotFound" xml:space="preserve"><value>No se encontró el evento de emergencia.</value></data>
   <data name="TicketingSyncNotFound" xml:space="preserve"><value>No se encontró el registro de sincronización.</value></data>
   <data name="ShowOccupancyNotFound" xml:space="preserve"><value>No se ha sincronizado la ocupación de esta función.</value></data>
+  <data name="Subscriptions.PaymentNotFound.Title" xml:space="preserve"><value>Pago no encontrado</value></data>
+  <data name="Subscriptions.PaymentNotFound.Detail" xml:space="preserve"><value>No se encontró la transacción de pago de esta suscripción.</value></data>
+  <data name="Subscriptions.PlanChangeNotFound.Title" xml:space="preserve"><value>Cambio de plan no encontrado</value></data>
+  <data name="Subscriptions.PlanChangeNotFound.Detail" xml:space="preserve"><value>No se encontró el cambio de plan de esta suscripción.</value></data>
 </root>

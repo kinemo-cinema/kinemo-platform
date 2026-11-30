@@ -260,4 +260,8 @@
   <data name="EmergencyEventNotFound" xml:space="preserve"><value>The emergency event was not found.</value></data>
   <data name="TicketingSyncNotFound" xml:space="preserve"><value>The synchronization record was not found.</value></data>
   <data name="ShowOccupancyNotFound" xml:space="preserve"><value>No occupancy has been synchronized for this show.</value></data>
+  <data name="Subscriptions.PaymentNotFound.Title" xml:space="preserve"><value>Payment not found</value></data>
+  <data name="Subscriptions.PaymentNotFound.Detail" xml:space="preserve"><value>The payment transaction was not found for this subscription.</value></data>
+  <data name="Subscriptions.PlanChangeNotFound.Title" xml:space="preserve"><value>Plan change not found</value></data>
+  <data name="Subscriptions.PlanChangeNotFound.Detail" xml:space="preserve"><value>The plan change was not found for this subscription.</value></data>
 </root>
