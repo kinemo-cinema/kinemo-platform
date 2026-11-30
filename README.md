@@ -97,7 +97,7 @@ IAM follows the .NET Learning Center example supplied by the professor, adapted 
 - POST /api/v1/tokens authenticates the account and returns id, username, token and expiresAt.
 - GET /api/v1/users/me returns the account associated with the bearer token.
 - DELETE /api/v1/tokens/current revokes the current session and returns 204.
-- The nine cinema contexts require Authorization: Bearer followed by a valid token. Signed-in accounts use the existing shared cinema workspace.
+- The nine cinema contexts require Authorization: Bearer followed by a valid token. Signed-in accounts use the existing shared cinema workspace with role-based permissions.
 - /openapi/v1.json and /scalar remain public. Scalar documents the Bearer scheme and the anonymous registration and sign-in operations.
 
 Usernames are trimmed and matched case-insensitively with a unique database index. Passwords use BCrypt and require at least 10 characters and at most 72 UTF-8 bytes. Tokens use HS256, issuer and audience validation, a zero expiry grace period and persistent sessions. Revocation applies to the current session. A deleted account or a revoked or expired session fails authentication. Error responses support the existing English/Spanish localization.
@@ -117,3 +117,13 @@ The active-subscription duplicate validation from Andrea C.'s a4faf5e commit is 
 Run dotnet test KinemoPlatform.sln. The integration suite uses real JWT middleware, the application's services and facades, and a disposable SQLite database. It covers authentication across all nine contexts, password hashing, duplicate usernames, revocation, localization, invalid tokens, canonical OpenAPI resources, movie/room/show/seat integration and duplicate active subscriptions. SQLite uses UTC tick conversions in the test context to support DateTimeOffset comparisons. Generate and review the MySQL migration SQL before deploying against an existing database.
 
 Verified on 2026-11-29: 18 tests passed, zero failed or skipped. EF Core reported no pending PostgreSQL model changes. PostgreSQL migrations were applied successfully to the independent Neon development branch, and registration and sign-out were verified through the Vue interface. The MySQL script was generated and reviewed without applying it to an existing database.
+
+## Cinema roles
+
+New registrations always receive Technician; a submitted role cannot grant manager access. Manager manages movies, scheduling, ticketing integrations, analytics, subscriptions and accounts, and can also access the operational modules. Technician reads movies and schedules, configures sensory content, operates existing rooms, seats and execution, and registers maintenance work. Creating rooms, changing commercial resources and managing accounts require Manager.
+
+GET /api/v1/users lists accounts for managers. PATCH /api/v1/users/{userId}/role accepts Manager or Technician and changes another account's role. A manager cannot change their own role. Roles are loaded from the database on every authenticated request, so permission changes apply to existing tokens immediately. The frontend refreshes the current role on navigation, shows the corresponding modules and provides the manager's Accounts and permissions page. Authenticated requests without permission return localized ProblemDetails with status 403; missing or invalid sessions return 401.
+
+The additive MySQL and PostgreSQL role migrations assign Technician to existing accounts. Assign the initial manager explicitly in the intended environment; public registration never creates a manager. Test and demonstration credentials are not stored in the repository.
+
+Role verification: 20 tests passed, including forbidden commercial and legacy routes, attempts to self-promote at registration, manager-only role changes, immediate permission changes for existing sessions, and the connected movie, room, show, seats, maintenance, execution and analytics workflow. Ticketing verifies that an unconfigured provider records a failed synchronization rather than invented occupancy. Subscription tests cover persistent registration and duplicate active contracts. This verifies the application workflows; it does not represent physical hardware or payment-provider integration.

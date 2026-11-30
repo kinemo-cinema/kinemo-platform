@@ -15,7 +15,7 @@ La numeración KIN-US-001 a KIN-US-044 es propia de este entregable. No sustituy
 - Las limitaciones de cada historia forman parte de su alcance. No se incorporan requisitos pendientes como si ya estuvieran implementados.
 - Los criterios describen el nivel de servicio/dominio. “Ausencia de resultado” no presupone un código HTTP específico; listados vacíos se distinguen de consultas individuales sin resultado.
 - Los datos “admitidos” se refieren a los campos aceptados por el flujo revisado. No se añaden longitudes, rangos o políticas no comprobados.
-- Ningún rol de estas historias presupone IAM o autorización por roles implementada.
+- El alcance histórico de estas historias no presupone autorización. La implementación posterior de IAM incorpora Manager y Technician; el README describe los permisos vigentes y sus pruebas.
 
 ## Requirement Traceability Matrix (RTM)
 

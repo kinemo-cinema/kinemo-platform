@@ -20,11 +20,18 @@ public sealed class IamAndRoutesTests
     private static async Task<JsonObject> Body(HttpResponseMessage response) =>
         (await JsonNode.ParseAsync(await response.Content.ReadAsStreamAsync()))!.AsObject();
 
-    private static async Task<(string Username, string Token)> RegisterAndSignIn(HttpClient client)
+    private static async Task<(string Username, string Token)> RegisterAndSignIn(HttpClient client, CinemaApiFactory factory)
     {
         var username = $"operator-{Guid.NewGuid():N}";
         var registered = await client.PostAsJsonAsync("/api/v1/users", new { username, password = Password });
         Assert.Equal(HttpStatusCode.Created, registered.StatusCode);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var user = await db.Set<User>().SingleAsync(u => u.Username == username);
+            user.ChangeRole("Manager");
+            await db.SaveChangesAsync();
+        }
         var signedIn = await client.PostAsJsonAsync("/api/v1/tokens", new { username, password = Password });
         Assert.Equal(HttpStatusCode.OK, signedIn.StatusCode);
         return (username, (await Body(signedIn))["token"]!.GetValue<string>());
@@ -81,7 +88,7 @@ public sealed class IamAndRoutesTests
     {
         using var factory = new CinemaApiFactory();
         using var client = factory.OpenClient();
-        var account = await RegisterAndSignIn(client);
+        var account = await RegisterAndSignIn(client, factory);
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var user = await db.Set<User>().SingleAsync(u => u.NormalizedUsername == User.Normalize(account.Username));
@@ -105,7 +112,7 @@ public sealed class IamAndRoutesTests
     {
         using var factory = new CinemaApiFactory();
         using var client = factory.OpenClient();
-        var first = await RegisterAndSignIn(client);
+        var first = await RegisterAndSignIn(client, factory);
         var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/tokens")
         {
             Content = JsonContent.Create(new { username = first.Username, password = "incorrect" })
@@ -134,7 +141,7 @@ public sealed class IamAndRoutesTests
     {
         using var factory = new CinemaApiFactory();
         using var client = factory.OpenClient();
-        var account = await RegisterAndSignIn(client);
+        var account = await RegisterAndSignIn(client, factory);
         var original = new JwtSecurityTokenHandler().ReadJwtToken(account.Token);
         foreach (var token in new[] { account.Token + "broken", CreateToken(true), CreateToken(false) })
         {
@@ -158,7 +165,7 @@ public sealed class IamAndRoutesTests
     {
         using var factory = new CinemaApiFactory();
         using var client = factory.OpenClient();
-        var account = await RegisterAndSignIn(client);
+        var account = await RegisterAndSignIn(client, factory);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", account.Token);
         foreach (var path in new[] { "/api/v1/movies", "/api/v1/shows", "/api/v1/rooms",
                      "/api/v1/ticketing-integrations", "/api/v1/executions",
@@ -170,7 +177,7 @@ public sealed class IamAndRoutesTests
     {
         using var factory = new CinemaApiFactory();
         using var client = factory.OpenClient();
-        var account = await RegisterAndSignIn(client);
+        var account = await RegisterAndSignIn(client, factory);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", account.Token);
 
         var movieResponse = await client.PostAsJsonAsync("/api/v1/movies",
@@ -196,6 +203,49 @@ public sealed class IamAndRoutesTests
         var overlap = await client.PostAsJsonAsync("/api/v1/shows",
             new { movieId, roomId, startDateTime = start, endDateTime = start.AddMinutes(90) });
         Assert.Equal(HttpStatusCode.Conflict, overlap.StatusCode);
+
+        Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync($"/api/v1/rooms/{roomId}/inspections",
+            new { observations = "Room inspected for integration test" })).StatusCode);
+        var equipment = await client.PostAsJsonAsync("/api/v1/equipment",
+            new { roomId, name = "Motion equipment", equipmentType = 0, usefulLifeHours = 1000 });
+        Assert.Equal(HttpStatusCode.Created, equipment.StatusCode);
+        var equipmentId = (await Body(equipment))["id"]!.GetValue<int>();
+        var incident = await client.PostAsJsonAsync("/api/v1/incidents",
+            new { equipmentId, description = "Maintenance integration incident", severity = 0 });
+        Assert.Equal(HttpStatusCode.Created, incident.StatusCode);
+        var incidentId = (await Body(incident))["id"]!.GetValue<int>();
+        Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/api/v1/equipment-tests",
+            new { equipmentId, channel = 0 })).StatusCode);
+        var order = await client.PostAsJsonAsync("/api/v1/maintenance-orders",
+            new { equipmentId, incidentId, type = 1, scheduledDate = start });
+        Assert.Equal(HttpStatusCode.Created, order.StatusCode);
+        var orderId = (await Body(order))["id"]!.GetValue<int>();
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"/api/v1/maintenance-orders/{orderId}/completion",
+            new { notes = "Maintenance completed" })).StatusCode);
+
+        var sensory = await Body(await client.GetAsync($"/api/v1/movies/{movieId}/sensory-content"));
+        var execution = await client.PostAsJsonAsync("/api/v1/executions",
+            new { showId, sensoryContentId = sensory["id"]!.GetValue<int>() });
+        Assert.Equal(HttpStatusCode.Created, execution.StatusCode);
+        var executionId = (await Body(execution))["id"]!.GetValue<int>();
+        foreach (var status in new[] { "Paused", "InProgress", "Finished" })
+            Assert.Equal(HttpStatusCode.OK, (await client.PatchAsJsonAsync($"/api/v1/executions/{executionId}",
+                new { status })).StatusCode);
+
+        var integration = await client.PostAsJsonAsync("/api/v1/ticketing-integrations",
+            new { cinemaId = 1, providerName = "Unconfigured provider" });
+        Assert.Equal(HttpStatusCode.Created, integration.StatusCode);
+        var integrationId = (await Body(integration))["id"]!.GetValue<int>();
+        var sync = await client.PostAsJsonAsync($"/api/v1/ticketing-integrations/{integrationId}/syncs", new { showId });
+        Assert.Equal(HttpStatusCode.Created, sync.StatusCode);
+        Assert.Equal("Failed", (await Body(sync))["status"]!.GetValue<string>());
+
+        var dashboard = await client.PostAsJsonAsync("/api/v1/analytics/dashboards",
+            new { periodStart = start.AddHours(-1), periodEnd = start.AddHours(3) });
+        Assert.Equal(HttpStatusCode.Created, dashboard.StatusCode);
+        var metrics = (await Body(dashboard))["metrics"]!.AsArray();
+        Assert.Contains(metrics, metric => metric!["metricType"]!.GetValue<string>() == "ShowCount" &&
+            metric["metricValue"]!.GetValue<decimal>() == 1m);
     }
 
     [Fact]
@@ -203,7 +253,7 @@ public sealed class IamAndRoutesTests
     {
         using var factory = new CinemaApiFactory();
         using var client = factory.OpenClient();
-        var account = await RegisterAndSignIn(client);
+        var account = await RegisterAndSignIn(client, factory);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", account.Token);
         int planId;
         using (var scope = factory.Services.CreateScope())

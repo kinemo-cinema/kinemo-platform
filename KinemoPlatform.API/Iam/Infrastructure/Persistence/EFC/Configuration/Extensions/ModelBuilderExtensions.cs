@@ -16,6 +16,7 @@ public static class ModelBuilderExtensions
         user.Property(u => u.NormalizedUsername).HasMaxLength(100).IsRequired();
         user.HasIndex(u => u.NormalizedUsername).IsUnique();
         user.Property(u => u.PasswordHash).HasMaxLength(100).IsRequired();
+        user.Property(u => u.Role).HasMaxLength(20).IsRequired();
         user.Ignore(u => u.DomainEvents);
 
         var session = builder.Entity<TokenSession>();

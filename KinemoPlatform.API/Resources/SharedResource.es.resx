@@ -297,4 +297,8 @@
     </data>
 
   <data name="MovieCatalogUnavailable" xml:space="preserve"><value>El catálogo externo de películas no está disponible temporalmente.</value></data>
+  <data name="IamUserNotFound" xml:space="preserve"><value>La cuenta no existe.</value></data>
+  <data name="IamInvalidRole" xml:space="preserve"><value>Elige gerente o técnico.</value></data>
+  <data name="IamOwnRoleChange" xml:space="preserve"><value>No puedes cambiar tu propio rol.</value></data>
+  <data name="IamAccessDenied" xml:space="preserve"><value>Tu rol no tiene permiso para esta operación.</value></data>
 </root>

@@ -24,7 +24,8 @@ public sealed class TokenService(
         var token = new JwtSecurityToken(settings.Issuer, settings.Audience,
             [new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)),
              new Claim(JwtRegisteredClaimNames.UniqueName, user.Username),
-             new Claim(JwtRegisteredClaimNames.Jti, id)],
+             new Claim(JwtRegisteredClaimNames.Jti, id),
+             new Claim("role", user.Role)],
             notBefore: now, expires: expires,
             signingCredentials: new SigningCredentials(
                 new SymmetricSecurityKey(Encoding.UTF8.GetBytes(settings.Secret)), SecurityAlgorithms.HmacSha256));

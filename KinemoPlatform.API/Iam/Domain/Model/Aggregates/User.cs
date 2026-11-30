@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using KinemoPlatform.API.Iam.Domain.Model.ValueObjects;
 using KinemoPlatform.API.Shared.Domain.Model;
 using KinemoPlatform.API.Shared.Domain.Model.Aggregates.Internal;
 
@@ -19,9 +20,16 @@ public sealed class User : AggregateRoot, IAuditableEntity
     public int Id { get; private set; }
     public string Username { get; private set; } = string.Empty;
     public string NormalizedUsername { get; private set; } = string.Empty;
+    public string Role { get; private set; } = UserRoles.Technician;
     [JsonIgnore] public string PasswordHash { get; private set; } = string.Empty;
     public DateTimeOffset? CreatedAt { get; set; }
     public DateTimeOffset? UpdatedAt { get; set; }
 
     public static string Normalize(string username) => username.Trim().ToUpperInvariant();
+
+    public void ChangeRole(string role)
+    {
+        if (!UserRoles.IsValid(role)) throw new ArgumentOutOfRangeException(nameof(role));
+        Role = role;
+    }
 }

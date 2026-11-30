@@ -13,7 +13,7 @@ public static class IamOpenApiTransformer
             Type = SecuritySchemeType.Http,
             Scheme = "bearer",
             BearerFormat = "JWT",
-            Description = "Sign in at POST /api/v1/tokens and use the returned token."
+            Description = "Sign in at POST /api/v1/tokens and use the returned token. Manager manages commercial resources and accounts; Technician operates rooms, seats, execution and maintenance. A valid token without the required permission receives 403."
         };
         foreach (var (path, item) in document.Paths)
         {
@@ -27,6 +27,14 @@ public static class IamOpenApiTransformer
                     {
                         [new OpenApiSecuritySchemeReference("Bearer", document)] = []
                     }];
+                if (!anonymous)
+                {
+                    operation.Responses ??= new OpenApiResponses();
+                    operation.Responses.TryAdd("403", new OpenApiResponse
+                    {
+                        Description = "The signed-in account does not have the required cinema role."
+                    });
+                }
             }
         }
     }

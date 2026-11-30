@@ -6,5 +6,5 @@ public static class AuthenticatedUserResourceFromEntityAssembler
 {
     public static AuthenticatedUserResource ToResourceFromEntity(AuthenticatedUser authenticated) =>
         new(authenticated.User.Id, authenticated.User.Username,
-            authenticated.Token.Token, authenticated.Token.ExpiresAt);
+            authenticated.Token.Token, authenticated.Token.ExpiresAt, authenticated.User.Role);
 }

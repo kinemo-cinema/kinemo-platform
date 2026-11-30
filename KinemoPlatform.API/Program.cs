@@ -356,7 +356,7 @@ app.UseRateLimiter();
 // 'if (app.Environment.IsDevelopment())' to restrict them to local development.
 app.MapOpenApi();
 app.MapScalarApiReference();
-app.MapControllers().RequireAuthorization();
+app.MapControllers().RequireAuthorization("CinemaAccess");
 
 app.MapGet("/health", async (AppDbContext db, CancellationToken ct) =>
     await db.Database.CanConnectAsync(ct) ? Results.Ok(new { status = "ok" }) : Results.StatusCode(503))

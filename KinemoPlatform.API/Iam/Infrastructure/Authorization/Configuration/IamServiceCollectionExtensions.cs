@@ -1,5 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Cryptography;
+using System.Security.Claims;
 using System.Text;
 using KinemoPlatform.API.Iam.Application.CommandServices;
 using KinemoPlatform.API.Iam.Application.QueryServices;
@@ -13,6 +14,7 @@ using KinemoPlatform.API.Iam.Infrastructure.Tokens.Jwt.Configuration;
 using KinemoPlatform.API.Iam.Infrastructure.Tokens.Jwt.Services;
 using KinemoPlatform.API.Resources;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 using Microsoft.IdentityModel.Tokens;
@@ -40,7 +42,13 @@ public static class IamServiceCollectionExtensions
         services.AddScoped<IUserCommandService, UserCommandService>();
         services.AddScoped<IUserQueryService, UserQueryService>();
         services.AddScoped<ITokenService, TokenService>();
-        services.AddAuthorization();
+        services.AddScoped<IAuthorizationHandler, CinemaAccessHandler>();
+        services.AddAuthorization(options =>
+        {
+            options.AddPolicy("CinemaAccess", policy => policy.RequireAuthenticatedUser()
+                .AddRequirements(new CinemaAccessRequirement()));
+            options.AddPolicy("Manager", policy => policy.RequireRole("Manager"));
+        });
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
         {
             options.MapInboundClaims = false;
@@ -56,7 +64,8 @@ public static class IamServiceCollectionExtensions
                 ValidateLifetime = true,
                 RequireExpirationTime = true,
                 ClockSkew = TimeSpan.Zero,
-                NameClaimType = JwtRegisteredClaimNames.UniqueName
+                NameClaimType = JwtRegisteredClaimNames.UniqueName,
+                RoleClaimType = "role"
             };
             options.Events = new JwtBearerEvents
             {
@@ -66,12 +75,30 @@ public static class IamServiceCollectionExtensions
                     var sessionId = principal.FindFirst(JwtRegisteredClaimNames.Jti)?.Value;
                     var subject = principal.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
                     var provider = context.HttpContext.RequestServices;
+                    var user = int.TryParse(subject, out var parsedId)
+                        ? await provider.GetRequiredService<IUserRepository>()
+                            .FindByIdAsync(parsedId, context.HttpContext.RequestAborted) : null;
                     if (string.IsNullOrEmpty(sessionId) || !int.TryParse(subject, out var userId) ||
-                        await provider.GetRequiredService<IUserRepository>()
-                            .FindByIdAsync(userId, context.HttpContext.RequestAborted) is null ||
+                        user is null ||
                         !await provider.GetRequiredService<ITokenService>()
                             .IsActiveAsync(sessionId, userId, context.HttpContext.RequestAborted))
                         context.Fail("The account or bearer session is no longer active.");
+                    else if (principal.Identity is ClaimsIdentity identity)
+                    {
+                        foreach (var claim in identity.FindAll("role").ToArray()) identity.RemoveClaim(claim);
+                        identity.AddClaim(new Claim("role", user.Role));
+                    }
+                },
+                OnForbidden = async context =>
+                {
+                    var localizer = context.HttpContext.RequestServices.GetRequiredService<IStringLocalizer<SharedResource>>();
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    await context.Response.WriteAsJsonAsync(new ProblemDetails
+                    {
+                        Status = StatusCodes.Status403Forbidden,
+                        Title = localizer["IamAccessDenied"]
+                    }, options: (System.Text.Json.JsonSerializerOptions?)null, contentType: "application/problem+json",
+                        cancellationToken: context.HttpContext.RequestAborted);
                 },
                 OnChallenge = async context =>
                 {
