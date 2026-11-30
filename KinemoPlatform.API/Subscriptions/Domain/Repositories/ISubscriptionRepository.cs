@@ -1,5 +1,6 @@
 using KinemoPlatform.API.Subscriptions.Domain.Model.Aggregates;
 using KinemoPlatform.API.Shared.Domain.Repositories;
+using KinemoPlatform.API.Subscriptions.Domain.Model.ValueObjects;
 
 namespace KinemoPlatform.API.Subscriptions.Domain.Repositories;
 
@@ -13,5 +14,8 @@ public interface ISubscriptionRepository : IBaseRepository<Subscription>
 
     Task<Subscription?> FindByCinemaIdAsync(
         int cinemaId,
+        CancellationToken cancellationToken = default);
+    
+    Task<IEnumerable<Subscription>> FindByFilterWithDetailsAsync(int? cinemaId, ESubscriptionStatus? status,
         CancellationToken cancellationToken = default);
 }
