@@ -26,7 +26,7 @@ public class SubscriptionQueryService(
         return await subscriptionRepository.FindByCinemaIdAsync(
             query.CinemaId, cancellationToken);
     }
-    
+
     public async Task<IEnumerable<Subscription>> Handle(GetSubscriptionsQuery query,
         CancellationToken cancellationToken = default)
     {

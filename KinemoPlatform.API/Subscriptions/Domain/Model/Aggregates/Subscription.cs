@@ -1,4 +1,4 @@
-﻿using KinemoPlatform.API.Subscriptions.Domain.Model.Commands;
+using KinemoPlatform.API.Subscriptions.Domain.Model.Commands;
 using KinemoPlatform.API.Subscriptions.Domain.Model.Entities;
 using KinemoPlatform.API.Subscriptions.Domain.Model.ValueObjects;
 

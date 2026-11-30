@@ -14,8 +14,8 @@ public interface ISubscriptionQueryService
     Task<Subscription?> Handle(
         GetSubscriptionByCinemaIdQuery query,
         CancellationToken cancellationToken = default);
-    
+
     Task<IEnumerable<Subscription>> Handle(
-        GetSubscriptionsQuery query, 
+        GetSubscriptionsQuery query,
         CancellationToken cancellationToken = default);
 }

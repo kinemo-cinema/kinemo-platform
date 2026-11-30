@@ -1,3 +1,6 @@
+using KinemoPlatform.API.Iam.Infrastructure.Authorization.Configuration;
+using KinemoPlatform.API.Iam.Infrastructure.Documentation;
+using Microsoft.AspNetCore.RateLimiting;
 using Cortex.Mediator.Commands;
 using Cortex.Mediator.DependencyInjection;
 using Microsoft.AspNetCore.Mvc;
@@ -102,12 +105,44 @@ if (builder.Environment.IsDevelopment())
         .AddEnvironmentVariables();
 }
 
+
+builder.Services.AddIam(builder.Configuration, builder.Environment);
+builder.Services.AddMemoryCache();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddFixedWindowLimiter("account-setup", limit =>
+    {
+        limit.PermitLimit = 5;
+        limit.Window = TimeSpan.FromMinutes(1);
+        limit.QueueLimit = 0;
+    });
+    options.AddFixedWindowLimiter("movie-catalog", limit =>
+    {
+        limit.PermitLimit = 15;
+        limit.Window = TimeSpan.FromMinutes(1);
+        limit.QueueLimit = 0;
+    });
+});
+builder.Services.AddHttpClient<KinemoPlatform.API.Movies.Application.Internal.OutboundServices.IMovieCatalogClient,
+    KinemoPlatform.API.Movies.Infrastructure.External.Catalog.ItunesMovieCatalogClient>(http =>
+{
+    http.BaseAddress = new Uri("https://itunes.apple.com/");
+    http.Timeout = TimeSpan.FromSeconds(10);
+});
+builder.Services.AddCors(options => options.AddPolicy("Frontend", policy =>
+    policy.WithOrigins(builder.Configuration.GetSection("Hosting:FrontendOrigins").Get<string[]>() ?? [])
+        .AllowAnyHeader().AllowAnyMethod()));
+
 // Localization: messages come from Resources/SharedResource*.resx
 builder.Services.AddLocalization();
 
 // Add services to the container.
 builder.Services.AddControllers(options =>
-        options.Conventions.Add(new KebabCaseRouteNamingConvention()))
+        {
+            options.Conventions.Add(new KebabCaseRouteNamingConvention());
+            options.Conventions.Add(new LegacyEndpointConvention());
+        })
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.Converters.Add(
@@ -157,6 +192,7 @@ builder.Services.AddOpenApi(options =>
     options.AddOperationTransformer(LocalizedOpenApiTransformer.TransformOperationAsync);
     options.AddDocumentTransformer((document, _, _) =>
     {
+        document.Servers = [new OpenApiServer { Url = "/" }];
         document.Info = new OpenApiInfo
         {
             Title = "KinemoPlatform.API",
@@ -169,6 +205,7 @@ builder.Services.AddOpenApi(options =>
                 Name = "Apache 2.0", Url = new Uri("https://www.apache.org/licenses/LICENSE-2.0.html")
             }
         };
+        IamOpenApiTransformer.Apply(document);
         return Task.CompletedTask;
     });
 });
@@ -178,22 +215,23 @@ var connectionStringTemplate = builder.Configuration.GetConnectionString("Defaul
 if (string.IsNullOrWhiteSpace(connectionStringTemplate))
     throw new InvalidOperationException("Database connection string is not set in the configuration.");
 
-builder.Services.AddDbContext<AppDbContext>((serviceProvider, options) =>
+var usePostgres = string.Equals(builder.Configuration["Database:Provider"], "PostgreSQL", StringComparison.OrdinalIgnoreCase);
+if (usePostgres)
 {
-    var connectionString = Environment.ExpandEnvironmentVariables(connectionStringTemplate);
-    if (string.IsNullOrWhiteSpace(connectionString))
-        throw new InvalidOperationException("Database connection string is not set in the configuration.");
-
-    // The provider is configured for every environment; only diagnostics differ.
-    // EF Core logs go through the application's ILogger pipeline (see the "Logging" section of appsettings).
-    options.UseMySQL(connectionString)
-        .UseLoggerFactory(serviceProvider.GetRequiredService<ILoggerFactory>())
-        .EnableDetailedErrors();
-
-    if (builder.Environment.IsDevelopment())
-        options.EnableSensitiveDataLogging();
-});
-
+    var connectionString = PostgresAppDbContext.NormalizeConnectionString(connectionStringTemplate);
+    builder.Services.AddDbContext<PostgresAppDbContext>(options => options.UseNpgsql(connectionString));
+    builder.Services.AddScoped<AppDbContext>(services => services.GetRequiredService<PostgresAppDbContext>());
+}
+else
+{
+    builder.Services.AddDbContext<AppDbContext>((services, options) =>
+    {
+        options.UseMySQL(Environment.ExpandEnvironmentVariables(connectionStringTemplate))
+            .UseLoggerFactory(services.GetRequiredService<ILoggerFactory>())
+            .EnableDetailedErrors();
+        if (builder.Environment.IsDevelopment()) options.EnableSensitiveDataLogging();
+    });
+}
 
 // Dependency Injection
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
@@ -206,7 +244,10 @@ builder.Services.AddScoped<IMovieCommandService, MovieCommandService>();
 builder.Services.AddScoped<IMovieQueryService, MovieQueryService>();
 builder.Services.AddScoped<IMoviesContextFacade, MoviesContextFacade>();
 builder.Services.AddScoped<IMovieSensoryDomainService, MovieSensoryDomainService>();
-builder.Services.AddScoped<ISensoryFileStorage, LocalSensoryFileStorage>();
+if (usePostgres)
+    builder.Services.AddScoped<ISensoryFileStorage, PostgresSensoryFileStorage>();
+else
+    builder.Services.AddScoped<ISensoryFileStorage, LocalSensoryFileStorage>();
 
 // BC02: Scheduling
 builder.Services.AddScoped<IShowRepository, ShowRepository>();
@@ -279,7 +320,17 @@ using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
     var context = services.GetRequiredService<AppDbContext>();
-    context.Database.Migrate();
+    if (builder.Configuration.GetValue("Database:ApplyMigrationsOnStartup", true))
+        context.Database.Migrate();
+    if (context is PostgresAppDbContext postgres)
+    {
+        await PostgresBootstrap.ImportAsync(postgres, builder.Configuration["Database:BootstrapSnapshot"],
+            services.GetRequiredService<ILoggerFactory>().CreateLogger("PostgresBootstrap"));
+        if (builder.Configuration.GetValue("Database:RunSmokeCheck", false))
+            await PostgresSmokeCheck.RunAsync(PostgresAppDbContext.NormalizeConnectionString(connectionStringTemplate),
+                services.GetRequiredService<ILoggerFactory>().CreateLogger("PostgresSmokeCheck"));
+    }
+
 }
 
 // HTTP Request Pipeline
@@ -297,17 +348,41 @@ var localizationOptions = new RequestLocalizationOptions()
 localizationOptions.ApplyCurrentCultureToResponseHeaders = true;
 app.UseRequestLocalization(localizationOptions);
 
-if (!app.Environment.IsDevelopment())
+if (!app.Environment.IsDevelopment() && builder.Configuration.GetValue("Hosting:UseHttpsRedirection", true))
 {
     app.UseHttpsRedirection();
 }
+app.UseDefaultFiles();
+app.UseStaticFiles();
+app.UseCors("Frontend");
+app.UseAuthentication();
+
 app.UseAuthorization();
+app.UseRateLimiter();
 
 // OpenAPI document (/openapi/v1.json) and Scalar API reference (/scalar).
 // Available in every environment so the deployed API can be explored; wrap these two calls in
 // 'if (app.Environment.IsDevelopment())' to restrict them to local development.
 app.MapOpenApi();
 app.MapScalarApiReference();
-app.MapControllers();
+app.MapControllers().RequireAuthorization("CinemaAccess");
 
+app.MapGet("/health", async (AppDbContext db, CancellationToken ct) =>
+    await db.Database.CanConnectAsync(ct) ? Results.Ok(new { status = "ok" }) : Results.StatusCode(503))
+    .WithName("Health").AllowAnonymous();
+if (File.Exists(Path.Combine(app.Environment.WebRootPath ?? "wwwroot", "index.html")))
+{
+    app.MapFallback(async context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/openapi"))
+        {
+            context.Response.StatusCode = 404;
+            return;
+        }
+        context.Response.ContentType = "text/html; charset=utf-8";
+        await context.Response.SendFileAsync(Path.Combine(app.Environment.WebRootPath ?? "wwwroot", "index.html"));
+    });
+}
 app.Run();
+
+public partial class Program;

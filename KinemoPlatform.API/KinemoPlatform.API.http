@@ -4,12 +4,41 @@
 GET {{KinemoPlatform_API_HostAddress}}/openapi/v1.json
 Accept: application/json
 
+### Register a user (set cinemaUsername and cinemaPassword in a private HTTP-client environment)
+POST {{KinemoPlatform_API_HostAddress}}/api/v1/users
+Content-Type: application/json
+
+{
+  "username": "{{cinemaUsername}}",
+  "password": "{{cinemaPassword}}"
+}
+
+### Sign in and store the bearer token for the requests below
+POST {{KinemoPlatform_API_HostAddress}}/api/v1/tokens
+Content-Type: application/json
+
+{
+  "username": "{{cinemaUsername}}",
+  "password": "{{cinemaPassword}}"
+}
+
+> {%
+  client.test("Sign-in succeeds", function () { client.assert(response.status === 200); });
+  if (response.status === 200) client.global.set("cinemaToken", response.body.token);
+%}
+
+### Authenticated account
+GET {{KinemoPlatform_API_HostAddress}}/api/v1/users/me
+Authorization: Bearer {{cinemaToken}}
+
 ### List movies
 GET {{KinemoPlatform_API_HostAddress}}/api/v1/movies
+Authorization: Bearer {{cinemaToken}}
 Accept: application/json
 
 ### Create a movie
 POST {{KinemoPlatform_API_HostAddress}}/api/v1/movies
+Authorization: Bearer {{cinemaToken}}
 Content-Type: application/json
 Accept-Language: en
 
@@ -18,3 +47,6 @@ Accept-Language: en
   "durationMinutes": 166,
   "genre": "SciFi"
 }
+### Sign out and revoke the current token
+DELETE {{KinemoPlatform_API_HostAddress}}/api/v1/tokens/current
+Authorization: Bearer {{cinemaToken}}

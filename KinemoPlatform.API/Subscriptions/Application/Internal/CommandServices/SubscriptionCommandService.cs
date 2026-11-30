@@ -24,6 +24,9 @@ public class SubscriptionCommandService(
         var plan = await planRepository.FindByIdAsync(command.PlanId, cancellationToken);
         if (plan is null) return Fail<Subscription>(ESubscriptionError.PlanNotFound);
 
+        if (await subscriptionRepository.ExistsActiveByCinemaIdAsync(command.CinemaId, cancellationToken))
+            return Fail<Subscription>(ESubscriptionError.ActiveSubscriptionAlreadyExists);
+
         var subscription = new Subscription(command);
         await subscriptionRepository.AddAsync(subscription, cancellationToken);
         await unitOfWork.CompleteAsync(cancellationToken);

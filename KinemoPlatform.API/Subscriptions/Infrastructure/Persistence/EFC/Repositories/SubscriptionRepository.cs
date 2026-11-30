@@ -10,6 +10,13 @@ namespace KinemoPlatform.API.Subscriptions.Infrastructure.Persistence.EFC.Reposi
 public class SubscriptionRepository(AppDbContext context)
     : BaseRepository<Subscription>(context), ISubscriptionRepository
 {
+    public Task<bool> ExistsActiveByCinemaIdAsync(int cinemaId, CancellationToken cancellationToken = default)
+    {
+        var now = DateTimeOffset.UtcNow;
+        return Context.Set<Subscription>().AnyAsync(s => s.CinemaId == cinemaId &&
+            s.Status == ESubscriptionStatus.Active && s.EndDate > now, cancellationToken);
+    }
+
     public async Task<IEnumerable<Subscription>> ListWithDetailsAsync(CancellationToken cancellationToken = default)
     {
         return await Context.Set<Subscription>().AsNoTracking()
@@ -41,7 +48,7 @@ public class SubscriptionRepository(AppDbContext context)
             .OrderByDescending(s => s.EndDate)
             .FirstOrDefaultAsync(cancellationToken);
     }
-    
+
     public async Task<IEnumerable<Subscription>> FindByFilterWithDetailsAsync(
         int? cinemaId, ESubscriptionStatus? status, CancellationToken cancellationToken = default)
     {

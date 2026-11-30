@@ -102,7 +102,7 @@ public class SubscriptionsController(
         return Ok(
             SubscriptionResourceFromEntityAssembler.ToResourceFromEntity(subscription));
     }
-    
+
     [HttpPost("{subscriptionId:int}/payments")]
     [EndpointSummary("Process Payment")]
     [EndpointDescription("Process a subscription payment (US40). Returns the created payment transaction. Without a configured payment gateway the API answers 503.")]
@@ -132,7 +132,7 @@ public class SubscriptionsController(
     [ProducesResponseType(typeof(SubscriptionResource), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    [Obsolete("Use POST /api/v1/subscriptions/{subscriptionId}/plan-changes")] 
+    [Obsolete("Use POST /api/v1/subscriptions/{subscriptionId}/plan-changes")]
     public async Task<IActionResult> ChangePlan(
         [FromRoute] int subscriptionId,
         [FromBody] ChangePlanResource resource,
@@ -148,7 +148,7 @@ public class SubscriptionsController(
                 SubscriptionResourceFromEntityAssembler.ToResourceFromEntity(subscription)),
             MapSubscriptionError);
     }
-    
+
         [HttpGet("{subscriptionId:int}/payments")]
     [EndpointSummary("Get Payments")]
     [EndpointDescription("Lists the payment transactions of a subscription, newest first.")]

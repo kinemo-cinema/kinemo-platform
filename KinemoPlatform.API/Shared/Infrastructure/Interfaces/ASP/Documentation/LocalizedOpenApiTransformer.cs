@@ -1,4 +1,4 @@
-﻿using KinemoPlatform.API.Resources;
+using KinemoPlatform.API.Resources;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.Localization;
@@ -44,8 +44,8 @@ public static class LocalizedOpenApiTransformer
         var localizer = context.ApplicationServices.GetRequiredService<IStringLocalizer<SharedResource>>();
         var prefix = $"{action.ControllerName}.{action.ActionName}";
 
-        // Action names are unique across the API, so they make stable operation ids for client generators.
-        operation.OperationId = action.ActionName;
+
+        operation.OperationId = $"{action.ControllerName}_{action.ActionName}";
 
         var summary = localizer[$"{prefix}.Summary"];
         if (!summary.ResourceNotFound) operation.Summary = summary.Value;

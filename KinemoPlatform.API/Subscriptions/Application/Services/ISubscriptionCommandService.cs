@@ -1,4 +1,4 @@
-﻿using KinemoPlatform.API.Shared.Application.Patterns;
+using KinemoPlatform.API.Shared.Application.Patterns;
 using KinemoPlatform.API.Subscriptions.Application.Errors;
 using KinemoPlatform.API.Subscriptions.Domain.Model.Aggregates;
 using KinemoPlatform.API.Subscriptions.Domain.Model.Commands;
@@ -28,7 +28,7 @@ public interface ISubscriptionCommandService
     Task<Result<Subscription, ESubscriptionError>> Handle(
         ChangePlanCommand command,
         CancellationToken cancellationToken = default);
-    
+
     Task<Result<SubscriptionUpgrade, ESubscriptionError>> Handle(
         CreatePlanChangeCommand command,
         CancellationToken cancellationToken = default);

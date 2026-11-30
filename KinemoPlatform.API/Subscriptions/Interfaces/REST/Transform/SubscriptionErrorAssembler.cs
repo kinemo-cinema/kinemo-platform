@@ -27,6 +27,8 @@ public static class SubscriptionErrorAssembler
                 (StatusCodes.Status404NotFound, "Subscriptions.PaymentNotFound"),
             ESubscriptionError.PlanChangeNotFound =>
                 (StatusCodes.Status404NotFound, "Subscriptions.PlanChangeNotFound"),
+            ESubscriptionError.ActiveSubscriptionAlreadyExists =>
+                (StatusCodes.Status409Conflict, "Subscriptions.ActiveSubscriptionAlreadyExists"),
             _ => (StatusCodes.Status500InternalServerError, "")
         };
 
