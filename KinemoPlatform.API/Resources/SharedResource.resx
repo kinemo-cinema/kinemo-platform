@@ -287,4 +287,9 @@
   <data name="IamInvalidSetupCode" xml:space="preserve"><value>The password setup link is invalid, has already been used or has expired.</value></data>
   <data name="IamIncorrectCurrentPassword" xml:space="preserve"><value>The current password is incorrect.</value></data>
   <data name="IamPasswordUnchanged" xml:space="preserve"><value>Choose a password different from your current password.</value></data>
+  <data name="ExecutionShowNotFound" xml:space="preserve"><value>The show was not found.</value></data>
+  <data name="ExecutionShowNotScheduled" xml:space="preserve"><value>Only a scheduled show can be started.</value></data>
+  <data name="ExecutionRoomNotReady" xml:space="preserve"><value>The room is blocked during this show and cannot start the execution.</value></data>
+  <data name="ExecutionCriticalFailureDetected" xml:space="preserve"><value>A critical failure is open in this room's equipment. Resolve it before starting.</value></data>
+  <data name="ExecutionSensoryContentNotReady" xml:space="preserve"><value>The show's movie has no sensory tracks to run.</value></data>
 </root>

@@ -43,4 +43,9 @@ public class EquipmentQueryService(IEquipmentRepository equipmentRepository) : I
     {
         return await equipmentRepository.FindTestByIdAsync(query.TestId, cancellationToken);
     }
+    
+    public async Task<bool> Handle(HasOpenCriticalIncidentInRoomQuery query, CancellationToken cancellationToken = default)
+    {
+        return await equipmentRepository.ExistsOpenCriticalIncidentInRoomAsync(query.RoomId, cancellationToken);
+    }
 }

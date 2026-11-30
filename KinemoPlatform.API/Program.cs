@@ -77,6 +77,8 @@ using KinemoPlatform.API.Analytics.Infrastructure.Persistence.EFC.Repositories;
 using KinemoPlatform.API.Execution.Application.ACL;
 using KinemoPlatform.API.Execution.Application.Services;
 using KinemoPlatform.API.Execution.Interfaces.ACL;
+using KinemoPlatform.API.Maintenance.Application.ACL;
+using KinemoPlatform.API.Maintenance.Interfaces.ACL;
 using KinemoPlatform.API.Movies.Application.ACL;
 using KinemoPlatform.API.Movies.Application.Services;
 using KinemoPlatform.API.Movies.Interfaces.ACL;
@@ -283,6 +285,7 @@ builder.Services.AddScoped<IEquipmentCommandService, EquipmentCommandService>();
 builder.Services.AddScoped<IEquipmentQueryService, EquipmentQueryService>();
 builder.Services.AddScoped<IMaintenanceOrderCommandService, MaintenanceOrderCommandService>();
 builder.Services.AddScoped<IMaintenanceOrderQueryService, MaintenanceOrderQueryService>();
+builder.Services.AddScoped<IMaintenanceContextFacade, MaintenanceContextFacade>();
 
 // BC08: Analytics
 builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
