@@ -22,6 +22,8 @@ public sealed class User : AggregateRoot, IAuditableEntity
     public string NormalizedUsername { get; private set; } = string.Empty;
     public string Role { get; private set; } = UserRoles.Technician;
     [JsonIgnore] public string PasswordHash { get; private set; } = string.Empty;
+    [JsonIgnore] public string? PasswordSetupHash { get; private set; }
+    [JsonIgnore] public DateTime? PasswordSetupExpiresAt { get; private set; }
     public DateTimeOffset? CreatedAt { get; set; }
     public DateTimeOffset? UpdatedAt { get; set; }
 
@@ -30,6 +32,14 @@ public sealed class User : AggregateRoot, IAuditableEntity
     public void ChangeRole(string role)
     {
         if (!UserRoles.IsValid(role)) throw new ArgumentOutOfRangeException(nameof(role));
+        if (role == UserRoles.Manager && NormalizedUsername != "GERENTE@GMAIL.COM")
+            throw new InvalidOperationException("The manager account is reserved.");
         Role = role;
+    }
+
+    public void PreparePasswordSetup(string hash, DateTime expiresAt)
+    {
+        PasswordSetupHash = hash;
+        PasswordSetupExpiresAt = expiresAt;
     }
 }

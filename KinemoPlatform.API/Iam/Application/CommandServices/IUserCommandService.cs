@@ -11,6 +11,6 @@ public sealed record AuthenticatedUser(User User, IssuedToken Token);
 public interface IUserCommandService
 {
     Task<Result<User, EIamError>> Handle(SignUpCommand command, CancellationToken cancellationToken = default);
-    Task<Result<User, EIamError>> Handle(ChangeUserRoleCommand command, CancellationToken cancellationToken = default);
+    Task<Result<bool, EIamError>> Handle(SetManagerPasswordCommand command, CancellationToken cancellationToken = default);
     Task<Result<AuthenticatedUser, EIamError>> Handle(SignInCommand command, CancellationToken cancellationToken = default);
 }

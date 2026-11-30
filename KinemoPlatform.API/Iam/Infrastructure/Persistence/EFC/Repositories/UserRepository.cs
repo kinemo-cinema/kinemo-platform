@@ -10,6 +10,14 @@ namespace KinemoPlatform.API.Iam.Infrastructure.Persistence.EFC.Repositories;
 
 public sealed class UserRepository(AppDbContext context) : BaseRepository<User>(context), IUserRepository
 {
+    public async Task<bool> CompletePasswordSetupAsync(string hash, string passwordHash, CancellationToken cancellationToken = default) =>
+        await Context.Set<User>().Where(user => user.NormalizedUsername == "GERENTE@GMAIL.COM" &&
+            user.Role == "Manager" && user.PasswordSetupHash == hash && user.PasswordSetupExpiresAt > DateTime.UtcNow)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(user => user.PasswordHash, passwordHash)
+                .SetProperty(user => user.PasswordSetupHash, (string?)null)
+                .SetProperty(user => user.PasswordSetupExpiresAt, (DateTime?)null)
+                .SetProperty(user => user.UpdatedAt, DateTimeOffset.UtcNow), cancellationToken) == 1;
+
     public Task<User?> FindByUsernameAsync(string username, CancellationToken cancellationToken = default)
     {
         var normalized = User.Normalize(username);

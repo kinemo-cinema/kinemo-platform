@@ -434,6 +434,15 @@ namespace KinemoPlatform.API.Migrations
                         .HasColumnType("varchar(100)")
                         .HasColumnName("password_hash");
 
+                    b.Property<DateTime?>("PasswordSetupExpiresAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("password_setup_expires_at");
+
+                    b.Property<string>("PasswordSetupHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("password_setup_hash");
+
                     b.Property<string>("Role")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -457,7 +466,10 @@ namespace KinemoPlatform.API.Migrations
                         .IsUnique()
                         .HasDatabaseName("i_x_iam_users_normalized_username");
 
-                    b.ToTable("iam_users", (string)null);
+                    b.ToTable("iam_users", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_iam_single_manager", "role <> 'Manager' OR normalized_username = 'GERENTE@GMAIL.COM'");
+                        });
                 });
 
             modelBuilder.Entity("KinemoPlatform.API.Iam.Domain.Model.Entities.TokenSession", b =>

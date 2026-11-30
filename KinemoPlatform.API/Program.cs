@@ -109,6 +109,12 @@ builder.Services.AddMemoryCache();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddFixedWindowLimiter("account-setup", limit =>
+    {
+        limit.PermitLimit = 5;
+        limit.Window = TimeSpan.FromMinutes(1);
+        limit.QueueLimit = 0;
+    });
     options.AddFixedWindowLimiter("movie-catalog", limit =>
     {
         limit.PermitLimit = 15;

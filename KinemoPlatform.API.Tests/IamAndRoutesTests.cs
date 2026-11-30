@@ -20,18 +20,20 @@ public sealed class IamAndRoutesTests
     private static async Task<JsonObject> Body(HttpResponseMessage response) =>
         (await JsonNode.ParseAsync(await response.Content.ReadAsStreamAsync()))!.AsObject();
 
-    private static async Task<(string Username, string Token)> RegisterAndSignIn(HttpClient client, CinemaApiFactory factory)
+    private static async Task<(string Username, string Token)> RegisterAndSignIn(HttpClient client, CinemaApiFactory factory, bool manager = true)
     {
-        var username = $"operator-{Guid.NewGuid():N}";
-        var registered = await client.PostAsJsonAsync("/api/v1/users", new { username, password = Password });
-        Assert.Equal(HttpStatusCode.Created, registered.StatusCode);
-        using (var scope = factory.Services.CreateScope())
+        var username = manager ? "gerente@gmail.com" : $"operator-{Guid.NewGuid():N}";
+        if (manager)
         {
+            using var scope = factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var user = await db.Set<User>().SingleAsync(u => u.Username == username);
+            var user = new User(username, BCrypt.Net.BCrypt.HashPassword(Password));
             user.ChangeRole("Manager");
+            db.Add(user);
             await db.SaveChangesAsync();
         }
+        else Assert.Equal(HttpStatusCode.Created,
+            (await client.PostAsJsonAsync("/api/v1/users", new { username, password = Password })).StatusCode);
         var signedIn = await client.PostAsJsonAsync("/api/v1/tokens", new { username, password = Password });
         Assert.Equal(HttpStatusCode.OK, signedIn.StatusCode);
         return (username, (await Body(signedIn))["token"]!.GetValue<string>());
@@ -88,7 +90,7 @@ public sealed class IamAndRoutesTests
     {
         using var factory = new CinemaApiFactory();
         using var client = factory.OpenClient();
-        var account = await RegisterAndSignIn(client, factory);
+        var account = await RegisterAndSignIn(client, factory, false);
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var user = await db.Set<User>().SingleAsync(u => u.NormalizedUsername == User.Normalize(account.Username));

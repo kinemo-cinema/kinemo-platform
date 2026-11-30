@@ -1,4 +1,5 @@
 using System.Text;
+using System.Security.Cryptography;
 using KinemoPlatform.API.Iam.Application.CommandServices;
 using KinemoPlatform.API.Iam.Application.Errors;
 using KinemoPlatform.API.Iam.Application.Internal.OutboundServices;
@@ -6,22 +7,21 @@ using KinemoPlatform.API.Iam.Domain.Model.Aggregates;
 using KinemoPlatform.API.Iam.Domain.Model.Commands;
 using KinemoPlatform.API.Iam.Domain.Repositories;
 using KinemoPlatform.API.Shared.Application.Patterns;
-using KinemoPlatform.API.Shared.Domain.Repositories;
-using KinemoPlatform.API.Iam.Domain.Model.ValueObjects;
 
 namespace KinemoPlatform.API.Iam.Application.Internal.CommandServices;
 public sealed class UserCommandService(
-    IUserRepository users, IHashingService hashing, ITokenService tokens, IUnitOfWork unitOfWork) : IUserCommandService
+    IUserRepository users, IHashingService hashing, ITokenService tokens) : IUserCommandService
 {
-    public async Task<Result<User, EIamError>> Handle(ChangeUserRoleCommand command, CancellationToken cancellationToken = default)
+    public async Task<Result<bool, EIamError>> Handle(SetManagerPasswordCommand command, CancellationToken cancellationToken = default)
     {
-        if (!UserRoles.IsValid(command.Role)) return new Result<User, EIamError>.Failure(EIamError.InvalidRole);
-        if (command.UserId == command.ActorId) return new Result<User, EIamError>.Failure(EIamError.OwnRoleChange);
-        var user = await users.FindByIdAsync(command.UserId, cancellationToken);
-        if (user is null) return new Result<User, EIamError>.Failure(EIamError.UserNotFound);
-        user.ChangeRole(command.Role);
-        await unitOfWork.CompleteAsync(cancellationToken);
-        return new Result<User, EIamError>.Success(user);
+        if (command.Password.Length < 10 || Encoding.UTF8.GetByteCount(command.Password) > 72)
+            return new Result<bool, EIamError>.Failure(EIamError.InvalidPassword);
+        if (command.Code.Length != 64)
+            return new Result<bool, EIamError>.Failure(EIamError.InvalidSetupCode);
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(command.Code)));
+        return await users.CompletePasswordSetupAsync(hash, hashing.Hash(command.Password), cancellationToken)
+            ? new Result<bool, EIamError>.Success(true)
+            : new Result<bool, EIamError>.Failure(EIamError.InvalidSetupCode);
     }
 
     public async Task<Result<User, EIamError>> Handle(
@@ -30,7 +30,8 @@ public sealed class UserCommandService(
         if (command.Password.Length < 10 || Encoding.UTF8.GetByteCount(command.Password) > 72)
             return new Result<User, EIamError>.Failure(EIamError.InvalidPassword);
 
-        if (await users.FindByUsernameAsync(command.Username, cancellationToken) is not null)
+        if (User.Normalize(command.Username) == "GERENTE@GMAIL.COM" ||
+            await users.FindByUsernameAsync(command.Username, cancellationToken) is not null)
             return new Result<User, EIamError>.Failure(EIamError.UsernameTaken);
 
         var user = new User(command.Username, hashing.Hash(command.Password));
@@ -44,6 +45,7 @@ public sealed class UserCommandService(
     {
         var user = await users.FindByUsernameAsync(command.Username, cancellationToken);
         if (Encoding.UTF8.GetByteCount(command.Password) > 72 ||
+            user?.PasswordSetupHash is not null ||
             !hashing.Verify(command.Password, user?.PasswordHash) || user is null)
             return new Result<AuthenticatedUser, EIamError>.Failure(EIamError.InvalidCredentials);
 

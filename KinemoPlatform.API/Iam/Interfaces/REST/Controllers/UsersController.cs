@@ -23,18 +23,16 @@ public sealed class UsersController(IUserCommandService commands, IUserQueryServ
         Ok((await queries.Handle(new GetUsersQuery(), cancellationToken))
             .Select(UserResourceFromEntityAssembler.ToResourceFromEntity));
 
-    [Authorize(Policy = "Manager")]
-    [HttpPatch("{userId:int}/role")]
-    [EndpointSummary("Change another account's cinema role")]
-    [ProducesResponseType<UserResource>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> ChangeRole(int userId, ChangeUserRoleResource resource, CancellationToken cancellationToken)
+    [AllowAnonymous]
+    [HttpPost("manager-password")]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("account-setup")]
+    [EndpointSummary("Set the reserved manager account password using a one-time setup code")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> SetManagerPassword(SetManagerPasswordResource resource, CancellationToken cancellationToken)
     {
-        var actorId = int.Parse(User.FindFirst(JwtRegisteredClaimNames.Sub)!.Value,
-            System.Globalization.CultureInfo.InvariantCulture);
-        var result = await commands.Handle(new ChangeUserRoleCommand(userId, actorId, resource.Role), cancellationToken);
-        return result.Fold<IActionResult>(user => Ok(UserResourceFromEntityAssembler.ToResourceFromEntity(user)),
+        var result = await commands.Handle(new SetManagerPasswordCommand(resource.Code, resource.Password), cancellationToken);
+        return result.Fold<IActionResult>(_ => NoContent(),
             error => IamErrorAssembler.ToActionResult(error, this));
     }
 

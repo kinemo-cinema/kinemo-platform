@@ -305,4 +305,5 @@
   <data name="Subscriptions.PaymentNotFound.Detail" xml:space="preserve"><value>No se encontró la transacción de pago de esta suscripción.</value></data>
   <data name="Subscriptions.PlanChangeNotFound.Title" xml:space="preserve"><value>Cambio de plan no encontrado</value></data>
   <data name="Subscriptions.PlanChangeNotFound.Detail" xml:space="preserve"><value>No se encontró el cambio de plan de esta suscripción.</value></data>
+  <data name="IamInvalidSetupCode" xml:space="preserve"><value>El enlace para establecer la contraseña no es válido, ya se utilizó o ha vencido.</value></data>
 </root>

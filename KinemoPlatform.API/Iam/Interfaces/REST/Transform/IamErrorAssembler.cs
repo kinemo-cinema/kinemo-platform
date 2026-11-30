@@ -14,8 +14,7 @@ public static class IamErrorAssembler
         {
             EIamError.UsernameTaken => StatusCodes.Status409Conflict,
             EIamError.InvalidCredentials => StatusCodes.Status401Unauthorized,
-            EIamError.UserNotFound => StatusCodes.Status404NotFound,
-            EIamError.OwnRoleChange => StatusCodes.Status409Conflict,
+            EIamError.InvalidSetupCode => StatusCodes.Status400BadRequest,
             _ => StatusCodes.Status400BadRequest
         };
         return controller.Problem(statusCode: status, title: localizer["IamRequestFailed"],

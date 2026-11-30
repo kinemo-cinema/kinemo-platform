@@ -9,7 +9,8 @@ public static class ModelBuilderExtensions
     public static void ApplyIamConfiguration(this ModelBuilder builder)
     {
         var user = builder.Entity<User>();
-        user.ToTable("iam_users");
+        user.ToTable("iam_users", table => table.HasCheckConstraint("ck_iam_single_manager",
+            "role <> 'Manager' OR normalized_username = 'GERENTE@GMAIL.COM'"));
         user.HasKey(u => u.Id);
         user.Property(u => u.Id).ValueGeneratedOnAdd();
         user.Property(u => u.Username).HasMaxLength(100).IsRequired();
@@ -17,6 +18,7 @@ public static class ModelBuilderExtensions
         user.HasIndex(u => u.NormalizedUsername).IsUnique();
         user.Property(u => u.PasswordHash).HasMaxLength(100).IsRequired();
         user.Property(u => u.Role).HasMaxLength(20).IsRequired();
+        user.Property(u => u.PasswordSetupHash).HasMaxLength(64);
         user.Ignore(u => u.DomainEvents);
 
         var session = builder.Entity<TokenSession>();
