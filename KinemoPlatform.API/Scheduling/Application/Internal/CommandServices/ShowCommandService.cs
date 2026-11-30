@@ -109,4 +109,20 @@ public class ShowCommandService(
 
     private static Result<Show, EShowError> Fail(EShowError error) =>
         new Result<Show, EShowError>.Failure(error);
+    
+    public async Task<Result<Show, EShowError>> Handle(FinishShowCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        var show = await showRepository.FindByIdAsync(command.ShowId, cancellationToken);
+        if (show is null) return Fail(EShowError.ShowNotFound);
+
+        // Idempotent: finishing a finished show changes nothing. A cancelled show cannot finish.
+        if (show.Status == EShowStatus.Finished) return Ok(show);
+        if (show.Status != EShowStatus.Scheduled) return Fail(EShowError.ShowNotModifiable);
+
+        show.Finish();
+        showRepository.Update(show);
+        await unitOfWork.CompleteAsync(cancellationToken);
+        return Ok(show);
+    }
 }
