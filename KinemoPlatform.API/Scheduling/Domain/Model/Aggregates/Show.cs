@@ -66,6 +66,8 @@ public partial class Show
     /// </summary>
     public void Finish()
     {
+        if (Status == EShowStatus.Cancelled)
+            throw new InvalidOperationException("A cancelled show cannot be finished.");
         Status = EShowStatus.Finished;
     }
     

@@ -264,4 +264,9 @@
   <data name="Subscriptions.PaymentNotFound.Detail" xml:space="preserve"><value>The payment transaction was not found for this subscription.</value></data>
   <data name="Subscriptions.PlanChangeNotFound.Title" xml:space="preserve"><value>Plan change not found</value></data>
   <data name="Subscriptions.PlanChangeNotFound.Detail" xml:space="preserve"><value>The plan change was not found for this subscription.</value></data>
+  <data name="ExecutionShowNotFound" xml:space="preserve"><value>The show was not found.</value></data>
+  <data name="ExecutionShowNotScheduled" xml:space="preserve"><value>Only a scheduled show can be started.</value></data>
+  <data name="ExecutionRoomNotReady" xml:space="preserve"><value>The room is blocked during this show and cannot start the execution.</value></data>
+  <data name="ExecutionCriticalFailureDetected" xml:space="preserve"><value>A critical failure is open in this room's equipment. Resolve it before starting.</value></data>
+  <data name="ExecutionSensoryContentNotReady" xml:space="preserve"><value>The show's movie has no sensory tracks to run.</value></data>
 </root>

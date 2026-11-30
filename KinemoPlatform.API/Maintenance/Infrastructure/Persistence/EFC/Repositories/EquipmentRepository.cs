@@ -71,4 +71,15 @@ public class EquipmentRepository(AppDbContext context)
         return await Context.Set<EquipmentTest>().AsNoTracking().Include(t => t.ChannelTests)
             .FirstOrDefaultAsync(t => t.Id == testId, cancellationToken);
     }
+    
+    public async Task<bool> ExistsOpenCriticalIncidentInRoomAsync(int roomId, CancellationToken cancellationToken = default)
+    {
+        var query = from incident in Context.Set<Incident>()
+            join equipment in Context.Set<Equipment>() on incident.EquipmentId equals equipment.Id
+            where equipment.RoomId == roomId
+                  && incident.Severity == EIncidentSeverity.Critical
+                  && (incident.Status == EIncidentStatus.Open || incident.Status == EIncidentStatus.InProgress)
+            select incident.Id;
+        return await query.AnyAsync(cancellationToken);
+    }
 }

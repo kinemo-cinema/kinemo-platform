@@ -13,4 +13,5 @@ public interface IEquipmentQueryService
     Task<Incident?> Handle(GetIncidentByIdQuery query, CancellationToken cancellationToken = default);
     Task<IEnumerable<EquipmentTest>> Handle(GetEquipmentTestsQuery query, CancellationToken cancellationToken = default);
     Task<EquipmentTest?> Handle(GetEquipmentTestByIdQuery query, CancellationToken cancellationToken = default);
+    Task<bool> Handle(HasOpenCriticalIncidentInRoomQuery query, CancellationToken cancellationToken = default);
 }
