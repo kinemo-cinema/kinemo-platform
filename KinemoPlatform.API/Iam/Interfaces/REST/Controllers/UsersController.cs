@@ -14,6 +14,20 @@ namespace KinemoPlatform.API.Iam.Interfaces.REST.Controllers;
 [Tags("Users")]
 public sealed class UsersController(IUserCommandService commands, IUserQueryService queries) : ControllerBase
 {
+    [HttpPatch("me/password")]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("account-setup")]
+    [EndpointSummary("Change your password and revoke all your sessions")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ChangePassword(ChangePasswordResource resource, CancellationToken cancellationToken)
+    {
+        var userId = int.Parse(User.FindFirst(JwtRegisteredClaimNames.Sub)!.Value,
+            System.Globalization.CultureInfo.InvariantCulture);
+        var result = await commands.Handle(new ChangePasswordCommand(userId, resource.CurrentPassword, resource.NewPassword), cancellationToken);
+        return result.Fold<IActionResult>(_ => NoContent(), error => IamErrorAssembler.ToActionResult(error, this));
+    }
+
     [Authorize(Policy = "Manager")]
     [HttpGet]
     [EndpointSummary("List cinema accounts and their roles")]

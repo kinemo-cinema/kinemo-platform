@@ -306,4 +306,6 @@
   <data name="Subscriptions.PlanChangeNotFound.Title" xml:space="preserve"><value>Cambio de plan no encontrado</value></data>
   <data name="Subscriptions.PlanChangeNotFound.Detail" xml:space="preserve"><value>No se encontró el cambio de plan de esta suscripción.</value></data>
   <data name="IamInvalidSetupCode" xml:space="preserve"><value>El enlace para establecer la contraseña no es válido, ya se utilizó o ha vencido.</value></data>
+  <data name="IamIncorrectCurrentPassword" xml:space="preserve"><value>La contraseña actual es incorrecta.</value></data>
+  <data name="IamPasswordUnchanged" xml:space="preserve"><value>Elige una contraseña diferente de la actual.</value></data>
 </root>

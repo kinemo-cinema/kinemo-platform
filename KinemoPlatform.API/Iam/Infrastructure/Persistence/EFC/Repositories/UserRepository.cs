@@ -1,4 +1,5 @@
 using KinemoPlatform.API.Iam.Domain.Model.Aggregates;
+using KinemoPlatform.API.Iam.Domain.Model.Entities;
 using KinemoPlatform.API.Iam.Domain.Repositories;
 using KinemoPlatform.API.Shared.Infrastructure.Persistence.EFC.Configuration;
 using KinemoPlatform.API.Shared.Infrastructure.Persistence.EFC.Repositories;
@@ -10,6 +11,20 @@ namespace KinemoPlatform.API.Iam.Infrastructure.Persistence.EFC.Repositories;
 
 public sealed class UserRepository(AppDbContext context) : BaseRepository<User>(context), IUserRepository
 {
+    public async Task<bool> ChangePasswordAsync(int userId, string expectedHash, string newHash, CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await Context.Database.BeginTransactionAsync(cancellationToken);
+        var changed = await Context.Set<User>().Where(user => user.Id == userId && user.PasswordHash == expectedHash &&
+            user.PasswordSetupHash == null).ExecuteUpdateAsync(setters => setters
+                .SetProperty(user => user.PasswordHash, newHash)
+                .SetProperty(user => user.UpdatedAt, DateTimeOffset.UtcNow), cancellationToken);
+        if (changed != 1) return false;
+        await Context.Set<TokenSession>().Where(session => session.UserId == userId && session.RevokedAt == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(session => session.RevokedAt, DateTime.UtcNow), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
     public async Task<bool> CompletePasswordSetupAsync(string hash, string passwordHash, CancellationToken cancellationToken = default) =>
         await Context.Set<User>().Where(user => user.NormalizedUsername == "GERENTE@GMAIL.COM" &&
             user.Role == "Manager" && user.PasswordSetupHash == hash && user.PasswordSetupExpiresAt > DateTime.UtcNow)

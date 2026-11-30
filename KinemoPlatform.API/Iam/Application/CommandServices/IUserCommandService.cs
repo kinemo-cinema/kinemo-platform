@@ -12,5 +12,6 @@ public interface IUserCommandService
 {
     Task<Result<User, EIamError>> Handle(SignUpCommand command, CancellationToken cancellationToken = default);
     Task<Result<bool, EIamError>> Handle(SetManagerPasswordCommand command, CancellationToken cancellationToken = default);
+    Task<Result<bool, EIamError>> Handle(ChangePasswordCommand command, CancellationToken cancellationToken = default);
     Task<Result<AuthenticatedUser, EIamError>> Handle(SignInCommand command, CancellationToken cancellationToken = default);
 }

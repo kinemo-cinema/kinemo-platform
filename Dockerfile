@@ -1,7 +1,7 @@
 FROM node:22-alpine AS frontend
 RUN apk add --no-cache git
 WORKDIR /frontend
-ARG FRONTEND_REF=ecc36b3d73c8b7411b94a154c535031c9f4c7d02
+ARG FRONTEND_REF=554d6b86b50f2a455259beb53d35f2b5a469662a
 RUN git init && git remote add origin https://github.com/kinemo-cinema/kinemo-cinema-frontend.git && git fetch --depth=1 origin ${FRONTEND_REF} && git checkout FETCH_HEAD
 RUN npm ci && npm run build
 

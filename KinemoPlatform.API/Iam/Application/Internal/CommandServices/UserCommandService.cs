@@ -12,6 +12,21 @@ namespace KinemoPlatform.API.Iam.Application.Internal.CommandServices;
 public sealed class UserCommandService(
     IUserRepository users, IHashingService hashing, ITokenService tokens) : IUserCommandService
 {
+    public async Task<Result<bool, EIamError>> Handle(ChangePasswordCommand command, CancellationToken cancellationToken = default)
+    {
+        if (command.NewPassword.Length < 10 || Encoding.UTF8.GetByteCount(command.NewPassword) > 72)
+            return new Result<bool, EIamError>.Failure(EIamError.InvalidPassword);
+        var user = await users.FindByIdAsync(command.UserId, cancellationToken);
+        if (Encoding.UTF8.GetByteCount(command.CurrentPassword) > 72 || user is null ||
+            user.PasswordSetupHash is not null || !hashing.Verify(command.CurrentPassword, user.PasswordHash))
+            return new Result<bool, EIamError>.Failure(EIamError.IncorrectCurrentPassword);
+        if (hashing.Verify(command.NewPassword, user.PasswordHash))
+            return new Result<bool, EIamError>.Failure(EIamError.PasswordUnchanged);
+        return await users.ChangePasswordAsync(user.Id, user.PasswordHash, hashing.Hash(command.NewPassword), cancellationToken)
+            ? new Result<bool, EIamError>.Success(true)
+            : new Result<bool, EIamError>.Failure(EIamError.IncorrectCurrentPassword);
+    }
+
     public async Task<Result<bool, EIamError>> Handle(SetManagerPasswordCommand command, CancellationToken cancellationToken = default)
     {
         if (command.Password.Length < 10 || Encoding.UTF8.GetByteCount(command.Password) > 72)

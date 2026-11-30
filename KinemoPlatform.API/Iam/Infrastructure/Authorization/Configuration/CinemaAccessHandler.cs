@@ -18,7 +18,7 @@ public sealed class CinemaAccessHandler : AuthorizationHandler<CinemaAccessRequi
             var read = HttpMethods.IsGet(http.Request.Method);
             var allowed = boundedContext switch
             {
-                "Iam" => action?.ActionName is "GetCurrentUser" or "SignOut",
+                "Iam" => action?.ActionName is "GetCurrentUser" or "SignOut" or "ChangePassword",
                 "Movies" => read || action?.ActionName is "AssociateSensoryFile" or "ConfigureEffectsProfile" or
                     "UpdateSensoryContent" or "CreateSensoryTrack",
                 "Scheduling" => read,
