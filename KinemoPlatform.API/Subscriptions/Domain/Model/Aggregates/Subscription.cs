@@ -63,12 +63,14 @@ public partial class Subscription
     /// <summary>
     ///     Upgrades or downgrades the subscription to a new plan.
     /// </summary>
-    public void ChangePlan(int newPlanId)
+    public SubscriptionUpgrade ChangePlan(int newPlanId)
     {
         if (PlanId == newPlanId)
             throw new InvalidOperationException("The subscription is already on this plan.");
 
-        Upgrades.Add(new SubscriptionUpgrade(PlanId, newPlanId));
+        var upgrade = new SubscriptionUpgrade(PlanId, newPlanId);
+        Upgrades.Add(upgrade);
         PlanId = newPlanId;
+        return upgrade;
     }
 }

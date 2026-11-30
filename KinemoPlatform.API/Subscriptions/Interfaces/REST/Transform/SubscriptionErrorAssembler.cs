@@ -23,6 +23,10 @@ public static class SubscriptionErrorAssembler
                 (StatusCodes.Status400BadRequest, "Subscriptions.InvalidPayment"),
             ESubscriptionError.InvalidPlanChange =>
                 (StatusCodes.Status409Conflict, "Subscriptions.InvalidPlanChange"),
+            ESubscriptionError.PaymentNotFound =>
+                (StatusCodes.Status404NotFound, "Subscriptions.PaymentNotFound"),
+            ESubscriptionError.PlanChangeNotFound =>
+                (StatusCodes.Status404NotFound, "Subscriptions.PlanChangeNotFound"),
             _ => (StatusCodes.Status500InternalServerError, "")
         };
 
