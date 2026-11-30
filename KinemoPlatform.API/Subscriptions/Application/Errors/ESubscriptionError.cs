@@ -7,5 +7,7 @@ public enum ESubscriptionError
     InvalidPayment,
     PaymentProviderUnavailable,
     InvalidPlanChange,
+    PaymentNotFound,
+    PlanChangeNotFound,
     ActiveSubscriptionAlreadyExists
 }

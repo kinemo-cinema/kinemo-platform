@@ -270,6 +270,29 @@ public sealed class IamAndRoutesTests
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var duplicate = await client.PostAsJsonAsync("/api/v1/subscriptions", request);
         Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+        var subscriptionId = (await Body(created))["id"]!.GetValue<int>();
+        var filtered = await client.GetFromJsonAsync<JsonArray>("/api/v1/subscriptions?cinemaId=1&status=Active");
+        Assert.Single(filtered!);
+        int secondPlanId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var plan = new KinemoPlatform.API.Subscriptions.Domain.Model.Aggregates.SubscriptionPlan(
+                KinemoPlatform.API.Subscriptions.Domain.Model.ValueObjects.EPlanType.Growth, "Growth plan", 50m, 4);
+            db.Add(plan);
+            await db.SaveChangesAsync();
+            secondPlanId = plan.Id;
+        }
+        var change = await client.PostAsJsonAsync($"/api/v1/subscriptions/{subscriptionId}/plan-changes",
+            new { newPlanId = secondPlanId });
+        Assert.Equal(HttpStatusCode.Created, change.StatusCode);
+        Assert.Equal(secondPlanId, (await Body(change))["newPlanId"]!.GetValue<int>());
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(change.Headers.Location)).StatusCode);
+        Assert.Single((await client.GetFromJsonAsync<JsonArray>($"/api/v1/subscriptions/{subscriptionId}/plan-changes"))!);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable,
+            (await client.PostAsJsonAsync($"/api/v1/subscriptions/{subscriptionId}/payments",
+                new { amount = 50m, paymentToken = "test-provider-not-configured" })).StatusCode);
+        Assert.Empty((await client.GetFromJsonAsync<JsonArray>($"/api/v1/subscriptions/{subscriptionId}/payments"))!);
         using var check = factory.Services.CreateScope();
         Assert.Equal(1, await check.ServiceProvider.GetRequiredService<AppDbContext>()
             .Set<KinemoPlatform.API.Subscriptions.Domain.Model.Aggregates.Subscription>().CountAsync());

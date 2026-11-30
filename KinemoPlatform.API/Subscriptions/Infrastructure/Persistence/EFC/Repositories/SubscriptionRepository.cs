@@ -10,14 +10,19 @@ namespace KinemoPlatform.API.Subscriptions.Infrastructure.Persistence.EFC.Reposi
 public class SubscriptionRepository(AppDbContext context)
     : BaseRepository<Subscription>(context), ISubscriptionRepository
 {
-    public async Task<IEnumerable<Subscription>> ListWithDetailsAsync(
-        CancellationToken cancellationToken = default)
+    public Task<bool> ExistsActiveByCinemaIdAsync(int cinemaId, CancellationToken cancellationToken = default)
+    {
+        var now = DateTimeOffset.UtcNow;
+        return Context.Set<Subscription>().AnyAsync(s => s.CinemaId == cinemaId &&
+            s.Status == ESubscriptionStatus.Active && s.EndDate > now, cancellationToken);
+    }
+
+    public async Task<IEnumerable<Subscription>> ListWithDetailsAsync(CancellationToken cancellationToken = default)
     {
         return await Context.Set<Subscription>().AsNoTracking()
             .Include(item => item.Transactions)
             .Include(item => item.Upgrades)
-            .AsSplitQuery()
-            .ToListAsync(cancellationToken);
+            .AsSplitQuery().ToListAsync(cancellationToken);
     }
 
     public async Task<Subscription?> FindByIdWithDetailsAsync(
@@ -44,17 +49,23 @@ public class SubscriptionRepository(AppDbContext context)
             .FirstOrDefaultAsync(cancellationToken);
     }
 
-    public async Task<bool> ExistsActiveByCinemaIdAsync(
-        int cinemaId,
-        CancellationToken cancellationToken = default)
+    public async Task<IEnumerable<Subscription>> FindByFilterWithDetailsAsync(
+        int? cinemaId, ESubscriptionStatus? status, CancellationToken cancellationToken = default)
     {
-        var now = DateTimeOffset.UtcNow;
+        IQueryable<Subscription> query = Context.Set<Subscription>().AsNoTracking()
+            .Include(item => item.Transactions)
+            .Include(item => item.Upgrades)
+            .AsSplitQuery();
 
-        return await Context.Set<Subscription>()
-            .AnyAsync(
-                s => s.CinemaId == cinemaId &&
-                     s.Status == ESubscriptionStatus.Active &&
-                     s.EndDate > now,
-                cancellationToken);
+        if (cinemaId is not null) query = query.Where(s => s.CinemaId == cinemaId.Value);
+        if (status is not null) query = query.Where(s => s.Status == status.Value);
+
+        // Filtering by cinema returns its subscriptions newest first (the first one is the current one,
+        // as FindByCinemaIdAsync did); without a cinema the previous id order is kept.
+        query = cinemaId is not null
+            ? query.OrderByDescending(s => s.EndDate)
+            : query.OrderBy(s => s.Id);
+
+        return await query.ToListAsync(cancellationToken);
     }
 }

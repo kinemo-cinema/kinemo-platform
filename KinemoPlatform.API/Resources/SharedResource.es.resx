@@ -301,4 +301,8 @@
   <data name="IamInvalidRole" xml:space="preserve"><value>Elige gerente o técnico.</value></data>
   <data name="IamOwnRoleChange" xml:space="preserve"><value>No puedes cambiar tu propio rol.</value></data>
   <data name="IamAccessDenied" xml:space="preserve"><value>Tu rol no tiene permiso para esta operación.</value></data>
+  <data name="Subscriptions.PaymentNotFound.Title" xml:space="preserve"><value>Pago no encontrado</value></data>
+  <data name="Subscriptions.PaymentNotFound.Detail" xml:space="preserve"><value>No se encontró la transacción de pago de esta suscripción.</value></data>
+  <data name="Subscriptions.PlanChangeNotFound.Title" xml:space="preserve"><value>Cambio de plan no encontrado</value></data>
+  <data name="Subscriptions.PlanChangeNotFound.Detail" xml:space="preserve"><value>No se encontró el cambio de plan de esta suscripción.</value></data>
 </root>

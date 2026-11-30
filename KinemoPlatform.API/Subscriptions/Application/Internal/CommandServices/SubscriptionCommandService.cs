@@ -5,6 +5,7 @@ using KinemoPlatform.API.Subscriptions.Application.Errors;
 using KinemoPlatform.API.Subscriptions.Application.Services;
 using KinemoPlatform.API.Subscriptions.Domain.Model.Aggregates;
 using KinemoPlatform.API.Subscriptions.Domain.Model.Commands;
+using KinemoPlatform.API.Subscriptions.Domain.Model.Entities;
 using KinemoPlatform.API.Subscriptions.Domain.Model.Events;
 using KinemoPlatform.API.Subscriptions.Domain.Repositories;
 
@@ -20,90 +21,77 @@ public class SubscriptionCommandService(
         CreateSubscriptionCommand command,
         CancellationToken cancellationToken = default)
     {
-        var plan = await planRepository.FindByIdAsync(
-            command.PlanId, cancellationToken);
+        var plan = await planRepository.FindByIdAsync(command.PlanId, cancellationToken);
+        if (plan is null) return Fail<Subscription>(ESubscriptionError.PlanNotFound);
 
-        if (plan is null)
-            return new Result<Subscription, ESubscriptionError>.Failure(
-                ESubscriptionError.PlanNotFound);
-
-        var alreadySubscribed =
-            await subscriptionRepository.ExistsActiveByCinemaIdAsync(
-                command.CinemaId, cancellationToken);
-
-        if (alreadySubscribed)
-            return new Result<Subscription, ESubscriptionError>.Failure(
-                ESubscriptionError.ActiveSubscriptionAlreadyExists);
+        if (await subscriptionRepository.ExistsActiveByCinemaIdAsync(command.CinemaId, cancellationToken))
+            return Fail<Subscription>(ESubscriptionError.ActiveSubscriptionAlreadyExists);
 
         var subscription = new Subscription(command);
-
-        await subscriptionRepository.AddAsync(
-            subscription, cancellationToken);
-
+        await subscriptionRepository.AddAsync(subscription, cancellationToken);
         await unitOfWork.CompleteAsync(cancellationToken);
 
         await domainEventPublisher.PublishAsync(
-            new SubscriptionCreatedEvent(
-                subscription.Id,
-                subscription.CinemaId,
-                subscription.PlanId),
+            new SubscriptionCreatedEvent(subscription.Id, subscription.CinemaId, subscription.PlanId),
             cancellationToken);
 
-        return new Result<Subscription, ESubscriptionError>.Success(
-            subscription);
+        return Ok(subscription);
     }
 
-    public async Task<Result<Subscription, ESubscriptionError>> Handle(
+    public async Task<Result<PaymentTransaction, ESubscriptionError>> Handle(
         ProcessPaymentCommand command,
         CancellationToken cancellationToken = default)
     {
-        var subscription =
-            await subscriptionRepository.FindByIdWithDetailsAsync(
-                command.SubscriptionId, cancellationToken);
+        var subscription = await subscriptionRepository.FindByIdWithDetailsAsync(
+            command.SubscriptionId, cancellationToken);
+        if (subscription is null) return Fail<PaymentTransaction>(ESubscriptionError.SubscriptionNotFound);
 
-        if (subscription is null)
-            return new Result<Subscription, ESubscriptionError>.Failure(
-                ESubscriptionError.SubscriptionNotFound);
+        if (command.Amount <= 0 || string.IsNullOrWhiteSpace(command.PaymentToken))
+            return Fail<PaymentTransaction>(ESubscriptionError.InvalidPayment);
 
-        if (command.Amount <= 0 ||
-            string.IsNullOrWhiteSpace(command.PaymentToken))
-            return new Result<Subscription, ESubscriptionError>.Failure(
-                ESubscriptionError.InvalidPayment);
-
-        return new Result<Subscription, ESubscriptionError>.Failure(
-            ESubscriptionError.PaymentProviderUnavailable);
+        // There is no real payment gateway configured, so a payment is never simulated as approved.
+        return Fail<PaymentTransaction>(ESubscriptionError.PaymentProviderUnavailable);
     }
 
+    // Legacy handler (deprecated /upgrades route): returns the subscription.
     public async Task<Result<Subscription, ESubscriptionError>> Handle(
         ChangePlanCommand command,
         CancellationToken cancellationToken = default)
     {
-        var subscription =
-            await subscriptionRepository.FindByIdWithDetailsAsync(
-                command.SubscriptionId, cancellationToken);
+        var (error, subscription, _) = await ChangePlanAsync(command.SubscriptionId, command.NewPlanId, cancellationToken);
+        return error is { } failure ? Fail<Subscription>(failure) : Ok(subscription!);
+    }
 
-        if (subscription is null)
-            return new Result<Subscription, ESubscriptionError>.Failure(
-                ESubscriptionError.SubscriptionNotFound);
+    // Handler for the plan-changes collection: returns the plan-change record.
+    public async Task<Result<SubscriptionUpgrade, ESubscriptionError>> Handle(
+        CreatePlanChangeCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        var (error, _, upgrade) = await ChangePlanAsync(command.SubscriptionId, command.NewPlanId, cancellationToken);
+        return error is { } failure ? Fail<SubscriptionUpgrade>(failure) : Ok(upgrade!);
+    }
 
-        var newPlan = await planRepository.FindByIdAsync(
-            command.NewPlanId, cancellationToken);
+    private async Task<(ESubscriptionError? Error, Subscription? Subscription, SubscriptionUpgrade? Upgrade)>
+        ChangePlanAsync(int subscriptionId, int newPlanId, CancellationToken cancellationToken)
+    {
+        var subscription = await subscriptionRepository.FindByIdWithDetailsAsync(subscriptionId, cancellationToken);
+        if (subscription is null) return (ESubscriptionError.SubscriptionNotFound, null, null);
 
-        if (newPlan is null)
-            return new Result<Subscription, ESubscriptionError>.Failure(
-                ESubscriptionError.PlanNotFound);
+        var newPlan = await planRepository.FindByIdAsync(newPlanId, cancellationToken);
+        if (newPlan is null) return (ESubscriptionError.PlanNotFound, null, null);
 
-        if (subscription.PlanId == command.NewPlanId)
-            return new Result<Subscription, ESubscriptionError>.Failure(
-                ESubscriptionError.InvalidPlanChange);
+        if (subscription.PlanId == newPlanId) return (ESubscriptionError.InvalidPlanChange, null, null);
 
-        subscription.ChangePlan(command.NewPlanId);
-
+        var upgrade = subscription.ChangePlan(newPlanId);
         subscriptionRepository.Update(subscription);
-
         await unitOfWork.CompleteAsync(cancellationToken);
 
-        return new Result<Subscription, ESubscriptionError>.Success(
-            subscription);
+        return (null, subscription, upgrade);
     }
+
+    private static Result<T, ESubscriptionError> Ok<T>(T value) =>
+        new Result<T, ESubscriptionError>.Success(value);
+
+    private static Result<T, ESubscriptionError> Fail<T>(ESubscriptionError error) =>
+        new Result<T, ESubscriptionError>.Failure(error);
 }

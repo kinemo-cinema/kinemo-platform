@@ -15,22 +15,20 @@ public static class SubscriptionErrorAssembler
         {
             ESubscriptionError.PlanNotFound =>
                 (StatusCodes.Status404NotFound, "Subscriptions.PlanNotFound"),
-
             ESubscriptionError.SubscriptionNotFound =>
                 (StatusCodes.Status404NotFound, "Subscriptions.SubscriptionNotFound"),
-
             ESubscriptionError.PaymentProviderUnavailable =>
                 (StatusCodes.Status503ServiceUnavailable, "Subscriptions.PaymentProviderUnavailable"),
-
             ESubscriptionError.InvalidPayment =>
                 (StatusCodes.Status400BadRequest, "Subscriptions.InvalidPayment"),
-
             ESubscriptionError.InvalidPlanChange =>
                 (StatusCodes.Status409Conflict, "Subscriptions.InvalidPlanChange"),
-
+            ESubscriptionError.PaymentNotFound =>
+                (StatusCodes.Status404NotFound, "Subscriptions.PaymentNotFound"),
+            ESubscriptionError.PlanChangeNotFound =>
+                (StatusCodes.Status404NotFound, "Subscriptions.PlanChangeNotFound"),
             ESubscriptionError.ActiveSubscriptionAlreadyExists =>
                 (StatusCodes.Status409Conflict, "Subscriptions.ActiveSubscriptionAlreadyExists"),
-
             _ => (StatusCodes.Status500InternalServerError, "")
         };
 
