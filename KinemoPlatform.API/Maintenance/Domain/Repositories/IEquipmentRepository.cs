@@ -26,4 +26,6 @@ public interface IEquipmentRepository : IBaseRepository<Equipment>
     Task<IEnumerable<EquipmentTest>> FindTestsAsync(int? equipmentId, ETestResult? result,
         CancellationToken cancellationToken = default);
     Task<EquipmentTest?> FindTestByIdAsync(int testId, CancellationToken cancellationToken = default);
+    
+    Task<bool> ExistsOpenCriticalIncidentInRoomAsync(int roomId, CancellationToken cancellationToken = default);
 }
