@@ -3,6 +3,7 @@ using KinemoPlatform.API.Subscriptions.Application.Services;
 using KinemoPlatform.API.Subscriptions.Domain.Model.Queries;
 using KinemoPlatform.API.Subscriptions.Interfaces.REST.Resources;
 using KinemoPlatform.API.Subscriptions.Interfaces.REST.Transform;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace KinemoPlatform.API.Subscriptions.Interfaces.REST.Controllers;
@@ -14,6 +15,7 @@ namespace KinemoPlatform.API.Subscriptions.Interfaces.REST.Controllers;
 public class SubscriptionPlansController(ISubscriptionPlanQueryService queryService) : ControllerBase
 {
     [HttpGet]
+    [AllowAnonymous]
     [EndpointSummary("Get All Plans")]
     [EndpointDescription("Retrieve all available subscription plans for pricing tables.")]
     [ProducesResponseType(typeof(IEnumerable<SubscriptionPlanResource>), StatusCodes.Status200OK)]
