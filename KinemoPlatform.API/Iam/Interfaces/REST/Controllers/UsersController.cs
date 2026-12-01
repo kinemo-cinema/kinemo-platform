@@ -40,12 +40,15 @@ public sealed class UsersController(IUserCommandService commands, IUserQueryServ
     [AllowAnonymous]
     [HttpPost("manager-password")]
     [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("account-setup")]
-    [EndpointSummary("Set the reserved manager account password using a one-time setup code")]
+    [EndpointSummary("Configure the manager account using a one-time setup code")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> SetManagerPassword(SetManagerPasswordResource resource, CancellationToken cancellationToken)
     {
-        var result = await commands.Handle(new SetManagerPasswordCommand(resource.Code, resource.Password), cancellationToken);
+        var result = await commands.Handle(new SetManagerPasswordCommand(
+            resource.Code,
+            resource.Username,
+            resource.Password), cancellationToken);
         return result.Fold<IActionResult>(_ => NoContent(),
             error => IamErrorAssembler.ToActionResult(error, this));
     }

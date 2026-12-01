@@ -447,6 +447,10 @@ namespace KinemoPlatform.API.Migrations.Postgres
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<int?>("ManagerSlot")
+                        .HasColumnType("integer")
+                        .HasColumnName("manager_slot");
+
                     b.Property<string>("NormalizedUsername")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -487,13 +491,17 @@ namespace KinemoPlatform.API.Migrations.Postgres
                     b.HasKey("Id")
                         .HasName("p_k_iam_users");
 
+                    b.HasIndex("ManagerSlot")
+                        .IsUnique()
+                        .HasDatabaseName("i_x_iam_users_manager_slot");
+
                     b.HasIndex("NormalizedUsername")
                         .IsUnique()
                         .HasDatabaseName("i_x_iam_users_normalized_username");
 
                     b.ToTable("iam_users", null, t =>
                         {
-                            t.HasCheckConstraint("ck_iam_single_manager", "role <> 'Manager' OR normalized_username = 'GERENTE@GMAIL.COM'");
+                            t.HasCheckConstraint("ck_iam_manager_slot", "(role = 'Manager' AND manager_slot IS NOT NULL AND manager_slot = 1) OR (role <> 'Manager' AND manager_slot IS NULL)");
                         });
                 });
 

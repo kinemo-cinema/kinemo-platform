@@ -4,6 +4,7 @@ using KinemoPlatform.API.Shared.Domain.Model;
 using KinemoPlatform.API.Shared.Domain.Model.Aggregates.Internal;
 
 namespace KinemoPlatform.API.Iam.Domain.Model.Aggregates;
+
 public sealed class User : AggregateRoot, IAuditableEntity
 {
     private User() { }
@@ -21,20 +22,32 @@ public sealed class User : AggregateRoot, IAuditableEntity
     public string Username { get; private set; } = string.Empty;
     public string NormalizedUsername { get; private set; } = string.Empty;
     public string Role { get; private set; } = UserRoles.Technician;
-    [JsonIgnore] public string PasswordHash { get; private set; } = string.Empty;
-    [JsonIgnore] public string? PasswordSetupHash { get; private set; }
-    [JsonIgnore] public DateTime? PasswordSetupExpiresAt { get; private set; }
+
+    [JsonIgnore]
+    public int? ManagerSlot { get; private set; }
+
+    [JsonIgnore]
+    public string PasswordHash { get; private set; } = string.Empty;
+
+    [JsonIgnore]
+    public string? PasswordSetupHash { get; private set; }
+
+    [JsonIgnore]
+    public DateTime? PasswordSetupExpiresAt { get; private set; }
+
     public DateTimeOffset? CreatedAt { get; set; }
     public DateTimeOffset? UpdatedAt { get; set; }
 
-    public static string Normalize(string username) => username.Trim().ToUpperInvariant();
+    public static string Normalize(string username) =>
+        username.Trim().ToUpperInvariant();
 
     public void ChangeRole(string role)
     {
-        if (!UserRoles.IsValid(role)) throw new ArgumentOutOfRangeException(nameof(role));
-        if (role == UserRoles.Manager && NormalizedUsername != "GERENTE@GMAIL.COM")
-            throw new InvalidOperationException("The manager account is reserved.");
+        if (!UserRoles.IsValid(role))
+            throw new ArgumentOutOfRangeException(nameof(role));
+
         Role = role;
+        ManagerSlot = role == UserRoles.Manager ? 1 : null;
     }
 
     public void PreparePasswordSetup(string hash, DateTime expiresAt)

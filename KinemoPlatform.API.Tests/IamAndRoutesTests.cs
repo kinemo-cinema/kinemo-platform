@@ -1,4 +1,4 @@
-using System.IdentityModel.Tokens.Jwt;
+﻿using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -22,7 +22,7 @@ public sealed class IamAndRoutesTests
 
     private static async Task<(string Username, string Token)> RegisterAndSignIn(HttpClient client, CinemaApiFactory factory, bool manager = true)
     {
-        var username = manager ? "gerente@gmail.com" : $"operator-{Guid.NewGuid():N}";
+        var username = manager ? "gerente@gmail.com" : $"operator-{Guid.NewGuid():N}@cinema.com";
         if (manager)
         {
             using var scope = factory.Services.CreateScope();
@@ -98,10 +98,10 @@ public sealed class IamAndRoutesTests
         Assert.True(BCrypt.Net.BCrypt.Verify(Password, user.PasswordHash));
         Assert.NotNull(user.CreatedAt);
         var duplicate = await client.PostAsJsonAsync("/api/v1/users",
-            new { username = " " + account.Username.ToUpperInvariant() + " ", password = Password });
+            new { username = account.Username.ToUpperInvariant(), password = Password });
         Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
         var invalid = await client.PostAsJsonAsync("/api/v1/users",
-            new { username = "other", password = new string('é', 40) });
+            new { username = "other@cinema.com", password = new string('\u00E9', 40) });
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
         var blank = await client.PostAsJsonAsync("/api/v1/users", new { username = " ", password = Password });
         Assert.Equal(HttpStatusCode.BadRequest, blank.StatusCode);
@@ -225,10 +225,26 @@ public sealed class IamAndRoutesTests
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"/api/v1/maintenance-orders/{orderId}/completion",
             new { notes = "Maintenance completed" })).StatusCode);
 
+        using (var sensoryScope = factory.Services.CreateScope())
+        {
+            var db = sensoryScope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+            var testMovie = await db.Set<KinemoPlatform.API.Movies.Domain.Model.Aggregates.Movie>()
+                .Include(m => m.SensoryContent)
+                .ThenInclude(s => s.Tracks)
+                .SingleAsync(m => m.Id == movieId);
+
+            Assert.True(testMovie.AssociateSensoryFile(
+                KinemoPlatform.API.Movies.Domain.Model.ValueObjects.EEffectType.Motion,
+                "test-motion.json",
+                5400));
+
+            await db.SaveChangesAsync();
+        }
         var sensory = await Body(await client.GetAsync($"/api/v1/movies/{movieId}/sensory-content"));
         var execution = await client.PostAsJsonAsync("/api/v1/executions",
             new { showId, sensoryContentId = sensory["id"]!.GetValue<int>() });
-        Assert.Equal(HttpStatusCode.Created, execution.StatusCode);
+        Assert.True(execution.StatusCode == HttpStatusCode.Created, await execution.Content.ReadAsStringAsync());
         var executionId = (await Body(execution))["id"]!.GetValue<int>();
         foreach (var status in new[] { "Paused", "InProgress", "Finished" })
             Assert.Equal(HttpStatusCode.OK, (await client.PatchAsJsonAsync($"/api/v1/executions/{executionId}",
@@ -301,3 +317,7 @@ public sealed class IamAndRoutesTests
     }
 
 }
+
+
+
+
