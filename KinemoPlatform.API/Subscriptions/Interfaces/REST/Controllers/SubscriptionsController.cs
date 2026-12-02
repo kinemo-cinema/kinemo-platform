@@ -1,6 +1,5 @@
 using KinemoPlatform.API.Resources;
 using Microsoft.Extensions.Localization;
-
 using System.Net.Mime;
 using KinemoPlatform.API.Subscriptions.Application.Errors;
 using KinemoPlatform.API.Subscriptions.Application.Services;
@@ -9,6 +8,7 @@ using KinemoPlatform.API.Subscriptions.Domain.Model.Queries;
 using KinemoPlatform.API.Subscriptions.Domain.Model.ValueObjects;
 using KinemoPlatform.API.Subscriptions.Interfaces.REST.Resources;
 using KinemoPlatform.API.Subscriptions.Interfaces.REST.Transform;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace KinemoPlatform.API.Subscriptions.Interfaces.REST.Controllers;
@@ -17,6 +17,7 @@ namespace KinemoPlatform.API.Subscriptions.Interfaces.REST.Controllers;
 [Route("api/v1/[controller]")]
 [Produces(MediaTypeNames.Application.Json)]
 [Tags("Subscription")]
+[Authorize(Policy = "Manager")]
 public class SubscriptionsController(
     ISubscriptionCommandService commandService,
     ISubscriptionQueryService queryService) : ControllerBase
@@ -31,8 +32,12 @@ public class SubscriptionsController(
         [FromQuery] ESubscriptionStatus? status,
         CancellationToken cancellationToken)
     {
-        var items = await queryService.Handle(new GetSubscriptionsQuery(cinemaId, status), cancellationToken);
-        return Ok(items.Select(SubscriptionResourceFromEntityAssembler.ToResourceFromEntity));
+        var items = await queryService.Handle(
+            new GetSubscriptionsQuery(cinemaId, status),
+            cancellationToken);
+
+        return Ok(items.Select(
+            SubscriptionResourceFromEntityAssembler.ToResourceFromEntity));
     }
 
     [HttpPost]
@@ -44,9 +49,11 @@ public class SubscriptionsController(
         [FromBody] CreateSubscriptionResource resource,
         CancellationToken cancellationToken)
     {
-        var command = CreateSubscriptionCommandFromResourceAssembler.ToCommandFromResource(resource);
+        var command =
+            CreateSubscriptionCommandFromResourceAssembler.ToCommandFromResource(resource);
 
-        var result = await commandService.Handle(command, cancellationToken);
+        var result = await commandService.Handle(
+            command, cancellationToken);
 
         return result.Fold<IActionResult>(
             subscription =>
@@ -76,7 +83,8 @@ public class SubscriptionsController(
             cancellationToken);
 
         if (subscription is null)
-            return MapSubscriptionError(ESubscriptionError.SubscriptionNotFound);
+            return MapSubscriptionError(
+                ESubscriptionError.SubscriptionNotFound);
 
         return Ok(
             SubscriptionResourceFromEntityAssembler.ToResourceFromEntity(subscription));
@@ -115,13 +123,21 @@ public class SubscriptionsController(
         [FromBody] ProcessPaymentResource resource,
         CancellationToken cancellationToken)
     {
-        var command = ProcessPaymentCommandFromResourceAssembler.ToCommandFromResource(
-            resource, subscriptionId);
-        var result = await commandService.Handle(command, cancellationToken);
+        var command =
+            ProcessPaymentCommandFromResourceAssembler.ToCommandFromResource(
+                resource, subscriptionId);
+
+        var result = await commandService.Handle(
+            command, cancellationToken);
+
         return result.Fold<IActionResult>(
             transaction => CreatedAtAction(
                 nameof(GetPaymentById),
-                new { subscriptionId, paymentId = transaction.Id },
+                new
+                {
+                    subscriptionId,
+                    paymentId = transaction.Id
+                },
                 PaymentTransactionResourceFromEntityAssembler.ToResourceFromEntity(transaction)),
             MapSubscriptionError);
     }
@@ -138,10 +154,12 @@ public class SubscriptionsController(
         [FromBody] ChangePlanResource resource,
         CancellationToken cancellationToken)
     {
-        var command = ChangePlanCommandFromResourceAssembler.ToCommandFromResource(
-            resource, subscriptionId);
+        var command =
+            ChangePlanCommandFromResourceAssembler.ToCommandFromResource(
+                resource, subscriptionId);
 
-        var result = await commandService.Handle(command, cancellationToken);
+        var result = await commandService.Handle(
+            command, cancellationToken);
 
         return result.Fold<IActionResult>(
             subscription => Ok(
@@ -149,34 +167,55 @@ public class SubscriptionsController(
             MapSubscriptionError);
     }
 
-        [HttpGet("{subscriptionId:int}/payments")]
+    [HttpGet("{subscriptionId:int}/payments")]
     [EndpointSummary("Get Payments")]
     [EndpointDescription("Lists the payment transactions of a subscription, newest first.")]
     [ProducesResponseType(typeof(IEnumerable<PaymentTransactionResource>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetPayments([FromRoute] int subscriptionId, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetPayments(
+        [FromRoute] int subscriptionId,
+        CancellationToken cancellationToken)
     {
-        var subscription = await queryService.Handle(new GetSubscriptionByIdQuery(subscriptionId), cancellationToken);
-        if (subscription is null) return MapSubscriptionError(ESubscriptionError.SubscriptionNotFound);
+        var subscription = await queryService.Handle(
+            new GetSubscriptionByIdQuery(subscriptionId),
+            cancellationToken);
+
+        if (subscription is null)
+            return MapSubscriptionError(
+                ESubscriptionError.SubscriptionNotFound);
 
         return Ok(subscription.Transactions
             .OrderByDescending(t => t.ProcessedAt)
-            .Select(PaymentTransactionResourceFromEntityAssembler.ToResourceFromEntity));
+            .Select(
+                PaymentTransactionResourceFromEntityAssembler.ToResourceFromEntity));
     }
 
     [HttpGet("{subscriptionId:int}/payments/{paymentId:int}")]
     [EndpointSummary("Get Payment by Id")]
     [ProducesResponseType(typeof(PaymentTransactionResource), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetPaymentById([FromRoute] int subscriptionId, [FromRoute] int paymentId,
+    public async Task<IActionResult> GetPaymentById(
+        [FromRoute] int subscriptionId,
+        [FromRoute] int paymentId,
         CancellationToken cancellationToken)
     {
-        var subscription = await queryService.Handle(new GetSubscriptionByIdQuery(subscriptionId), cancellationToken);
-        if (subscription is null) return MapSubscriptionError(ESubscriptionError.SubscriptionNotFound);
+        var subscription = await queryService.Handle(
+            new GetSubscriptionByIdQuery(subscriptionId),
+            cancellationToken);
 
-        var payment = subscription.Transactions.FirstOrDefault(t => t.Id == paymentId);
-        if (payment is null) return MapSubscriptionError(ESubscriptionError.PaymentNotFound);
-        return Ok(PaymentTransactionResourceFromEntityAssembler.ToResourceFromEntity(payment));
+        if (subscription is null)
+            return MapSubscriptionError(
+                ESubscriptionError.SubscriptionNotFound);
+
+        var payment = subscription.Transactions
+            .FirstOrDefault(t => t.Id == paymentId);
+
+        if (payment is null)
+            return MapSubscriptionError(
+                ESubscriptionError.PaymentNotFound);
+
+        return Ok(
+            PaymentTransactionResourceFromEntityAssembler.ToResourceFromEntity(payment));
     }
 
     [HttpPost("{subscriptionId:int}/plan-changes")]
@@ -186,14 +225,24 @@ public class SubscriptionsController(
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> CreatePlanChange([FromRoute] int subscriptionId,
-        [FromBody] ChangePlanResource resource, CancellationToken cancellationToken)
+    public async Task<IActionResult> CreatePlanChange(
+        [FromRoute] int subscriptionId,
+        [FromBody] ChangePlanResource resource,
+        CancellationToken cancellationToken)
     {
         var result = await commandService.Handle(
-            new CreatePlanChangeCommand(subscriptionId, resource.NewPlanId), cancellationToken);
+            new CreatePlanChangeCommand(
+                subscriptionId, resource.NewPlanId),
+            cancellationToken);
+
         return result.Fold<IActionResult>(
-            upgrade => CreatedAtAction(nameof(GetPlanChangeById),
-                new { subscriptionId, changeId = upgrade.Id },
+            upgrade => CreatedAtAction(
+                nameof(GetPlanChangeById),
+                new
+                {
+                    subscriptionId,
+                    changeId = upgrade.Id
+                },
                 SubscriptionUpgradeResourceFromEntityAssembler.ToResourceFromEntity(upgrade)),
             MapSubscriptionError);
     }
@@ -203,34 +252,55 @@ public class SubscriptionsController(
     [EndpointDescription("Lists the plan changes of a subscription, newest first.")]
     [ProducesResponseType(typeof(IEnumerable<SubscriptionUpgradeResource>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetPlanChanges([FromRoute] int subscriptionId, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetPlanChanges(
+        [FromRoute] int subscriptionId,
+        CancellationToken cancellationToken)
     {
-        var subscription = await queryService.Handle(new GetSubscriptionByIdQuery(subscriptionId), cancellationToken);
-        if (subscription is null) return MapSubscriptionError(ESubscriptionError.SubscriptionNotFound);
+        var subscription = await queryService.Handle(
+            new GetSubscriptionByIdQuery(subscriptionId),
+            cancellationToken);
+
+        if (subscription is null)
+            return MapSubscriptionError(
+                ESubscriptionError.SubscriptionNotFound);
 
         return Ok(subscription.Upgrades
             .OrderByDescending(u => u.ChangedAt)
-            .Select(SubscriptionUpgradeResourceFromEntityAssembler.ToResourceFromEntity));
+            .Select(
+                SubscriptionUpgradeResourceFromEntityAssembler.ToResourceFromEntity));
     }
 
     [HttpGet("{subscriptionId:int}/plan-changes/{changeId:int}")]
     [EndpointSummary("Get Plan Change by Id")]
     [ProducesResponseType(typeof(SubscriptionUpgradeResource), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetPlanChangeById([FromRoute] int subscriptionId, [FromRoute] int changeId,
+    public async Task<IActionResult> GetPlanChangeById(
+        [FromRoute] int subscriptionId,
+        [FromRoute] int changeId,
         CancellationToken cancellationToken)
     {
-        var subscription = await queryService.Handle(new GetSubscriptionByIdQuery(subscriptionId), cancellationToken);
-        if (subscription is null) return MapSubscriptionError(ESubscriptionError.SubscriptionNotFound);
-
-        var change = subscription.Upgrades.FirstOrDefault(u => u.Id == changeId);
-        if (change is null) return MapSubscriptionError(ESubscriptionError.PlanChangeNotFound);
-        return Ok(SubscriptionUpgradeResourceFromEntityAssembler.ToResourceFromEntity(change));
+        var subscription = await queryService.Handle(
+            new GetSubscriptionByIdQuery(subscriptionId),
+            cancellationToken);
+        if (subscription is null)
+            return MapSubscriptionError(
+                ESubscriptionError.SubscriptionNotFound);
+        var change = subscription.Upgrades
+            .FirstOrDefault(u => u.Id == changeId);
+        if (change is null)
+            return MapSubscriptionError(
+                ESubscriptionError.PlanChangeNotFound);
+        return Ok(
+            SubscriptionUpgradeResourceFromEntityAssembler.ToResourceFromEntity(change));
     }
 
-    private IActionResult MapSubscriptionError(ESubscriptionError error)
+    private IActionResult MapSubscriptionError(
+        ESubscriptionError error)
     {
-        var problem = SubscriptionErrorAssembler.ToProblemDetails(error, HttpContext.RequestServices.GetRequiredService<IStringLocalizer<SharedResource>>());
+        var problem = SubscriptionErrorAssembler.ToProblemDetails(
+            error,
+            HttpContext.RequestServices
+                .GetRequiredService<IStringLocalizer<SharedResource>>());
 
         return new ObjectResult(problem)
         {

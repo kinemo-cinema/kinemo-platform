@@ -9,5 +9,6 @@ public enum ESubscriptionError
     InvalidPlanChange,
     PaymentNotFound,
     PlanChangeNotFound,
-    ActiveSubscriptionAlreadyExists
+    ActiveSubscriptionAlreadyExists,
+    CinemaNotFound
 }

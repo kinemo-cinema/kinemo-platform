@@ -10,19 +10,29 @@ namespace KinemoPlatform.API.Subscriptions.Infrastructure.Persistence.EFC.Reposi
 public class SubscriptionRepository(AppDbContext context)
     : BaseRepository<Subscription>(context), ISubscriptionRepository
 {
-    public Task<bool> ExistsActiveByCinemaIdAsync(int cinemaId, CancellationToken cancellationToken = default)
+    public Task<bool> ExistsActiveByCinemaIdAsync(
+        int cinemaId,
+        CancellationToken cancellationToken = default)
     {
         var now = DateTimeOffset.UtcNow;
-        return Context.Set<Subscription>().AnyAsync(s => s.CinemaId == cinemaId &&
-            s.Status == ESubscriptionStatus.Active && s.EndDate > now, cancellationToken);
+
+        return Context.Set<Subscription>().AnyAsync(
+            s => s.CinemaId == cinemaId &&
+                 s.Status == ESubscriptionStatus.Active &&
+                 s.EndDate > now,
+            cancellationToken);
     }
 
-    public async Task<IEnumerable<Subscription>> ListWithDetailsAsync(CancellationToken cancellationToken = default)
+    public async Task<IEnumerable<Subscription>> ListWithDetailsAsync(
+        CancellationToken cancellationToken = default)
     {
-        return await Context.Set<Subscription>().AsNoTracking()
-            .Include(item => item.Transactions)
-            .Include(item => item.Upgrades)
-            .AsSplitQuery().ToListAsync(cancellationToken);
+        return await Context.Set<Subscription>()
+            .AsNoTracking()
+            .Include(s => s.Cinema)
+            .Include(s => s.Transactions)
+            .Include(s => s.Upgrades)
+            .AsSplitQuery()
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<Subscription?> FindByIdWithDetailsAsync(
@@ -30,8 +40,10 @@ public class SubscriptionRepository(AppDbContext context)
         CancellationToken cancellationToken = default)
     {
         return await Context.Set<Subscription>()
+            .Include(s => s.Cinema)
             .Include(s => s.Transactions)
             .Include(s => s.Upgrades)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(
                 s => s.Id == subscriptionId,
                 cancellationToken);
@@ -42,26 +54,33 @@ public class SubscriptionRepository(AppDbContext context)
         CancellationToken cancellationToken = default)
     {
         return await Context.Set<Subscription>()
+            .Include(s => s.Cinema)
             .Include(s => s.Transactions)
             .Include(s => s.Upgrades)
+            .AsSplitQuery()
             .Where(s => s.CinemaId == cinemaId)
             .OrderByDescending(s => s.EndDate)
             .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<IEnumerable<Subscription>> FindByFilterWithDetailsAsync(
-        int? cinemaId, ESubscriptionStatus? status, CancellationToken cancellationToken = default)
+        int? cinemaId,
+        ESubscriptionStatus? status,
+        CancellationToken cancellationToken = default)
     {
-        IQueryable<Subscription> query = Context.Set<Subscription>().AsNoTracking()
-            .Include(item => item.Transactions)
-            .Include(item => item.Upgrades)
+        IQueryable<Subscription> query = Context.Set<Subscription>()
+            .AsNoTracking()
+            .Include(s => s.Cinema)
+            .Include(s => s.Transactions)
+            .Include(s => s.Upgrades)
             .AsSplitQuery();
 
-        if (cinemaId is not null) query = query.Where(s => s.CinemaId == cinemaId.Value);
-        if (status is not null) query = query.Where(s => s.Status == status.Value);
+        if (cinemaId is not null)
+            query = query.Where(s => s.CinemaId == cinemaId.Value);
 
-        // Filtering by cinema returns its subscriptions newest first (the first one is the current one,
-        // as FindByCinemaIdAsync did); without a cinema the previous id order is kept.
+        if (status is not null)
+            query = query.Where(s => s.Status == status.Value);
+
         query = cinemaId is not null
             ? query.OrderByDescending(s => s.EndDate)
             : query.OrderBy(s => s.Id);

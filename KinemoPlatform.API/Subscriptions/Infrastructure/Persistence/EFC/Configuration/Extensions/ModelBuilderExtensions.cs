@@ -14,6 +14,11 @@ public static class ModelBuilderExtensions
         // ---------------------------------------------------------------------
         // SubscriptionPlan Aggregate Root
         // ---------------------------------------------------------------------
+        builder.Entity<Cinema>().ToTable("cinemas");
+        builder.Entity<Cinema>().HasKey(c => c.Id);
+        builder.Entity<Cinema>().Property(c => c.Id).ValueGeneratedOnAdd();
+        builder.Entity<Cinema>().Property(c => c.Name).IsRequired().HasMaxLength(150);
+        builder.Entity<Cinema>().HasIndex(c => c.Name);
         builder.Entity<SubscriptionPlan>().HasKey(p => p.Id);
         builder.Entity<SubscriptionPlan>().Property(p => p.Id).IsRequired().ValueGeneratedOnAdd();
         builder.Entity<SubscriptionPlan>()
@@ -31,6 +36,11 @@ public static class ModelBuilderExtensions
         builder.Entity<Subscription>().HasKey(s => s.Id);
         builder.Entity<Subscription>().Property(s => s.Id).IsRequired().ValueGeneratedOnAdd();
         builder.Entity<Subscription>().Property(s => s.CinemaId).IsRequired();
+        builder.Entity<Subscription>()
+            .HasOne(s => s.Cinema)
+            .WithMany()
+            .HasForeignKey(s => s.CinemaId)
+            .OnDelete(DeleteBehavior.Restrict);
         builder.Entity<Subscription>().Property(s => s.PlanId).IsRequired();
         builder.Entity<Subscription>()
             .Property(s => s.Status).IsRequired()

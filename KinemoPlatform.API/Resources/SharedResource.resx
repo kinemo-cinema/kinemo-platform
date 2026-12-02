@@ -292,4 +292,10 @@
   <data name="ExecutionRoomNotReady" xml:space="preserve"><value>The room is blocked during this show and cannot start the execution.</value></data>
   <data name="ExecutionCriticalFailureDetected" xml:space="preserve"><value>A critical failure is open in this room's equipment. Resolve it before starting.</value></data>
   <data name="ExecutionSensoryContentNotReady" xml:space="preserve"><value>The show's movie has no sensory tracks to run.</value></data>
+    <data name="Subscriptions.CinemaNotFound.Title" xml:space="preserve">
+        <value>Cinema not found.</value>
+    </data>
+    <data name="Subscriptions.CinemaNotFound.Detail" xml:space="preserve">
+        <value>The specified cinema does not exist.</value>
+    </data>
 </root>

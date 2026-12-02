@@ -313,4 +313,7 @@
   <data name="ExecutionRoomNotReady" xml:space="preserve"><value>La sala está bloqueada durante esta función y no puede iniciar la ejecución.</value></data>
   <data name="ExecutionCriticalFailureDetected" xml:space="preserve"><value>Hay una falla crítica abierta en los equipos de esta sala. Resuélvala antes de iniciar.</value></data>
   <data name="ExecutionSensoryContentNotReady" xml:space="preserve"><value>La película de la función no tiene pistas sensoriales para ejecutar.</value></data>
+    <data name="Subscriptions.CinemaNotFound.Detail" xml:space="preserve">
+	    <value>El cine especificado no existe.</value>
+    </data>
 </root>

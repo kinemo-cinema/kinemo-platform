@@ -29,6 +29,7 @@ public partial class Subscription
 
     public int Id { get; }
     public int CinemaId { get; private set; }
+    public Cinema Cinema { get; private set; } = null!;
     public int PlanId { get; private set; }
     public ESubscriptionStatus Status { get; private set; }
     public DateTimeOffset StartDate { get; private set; }

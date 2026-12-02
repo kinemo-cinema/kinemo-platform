@@ -15,24 +15,42 @@ public class SubscriptionCommandService(
     ISubscriptionRepository subscriptionRepository,
     ISubscriptionPlanRepository planRepository,
     IUnitOfWork unitOfWork,
-    IMediator domainEventPublisher) : ISubscriptionCommandService
+    IMediator domainEventPublisher,
+    ICinemaRepository cinemaRepository) : ISubscriptionCommandService
 {
     public async Task<Result<Subscription, ESubscriptionError>> Handle(
         CreateSubscriptionCommand command,
         CancellationToken cancellationToken = default)
     {
-        var plan = await planRepository.FindByIdAsync(command.PlanId, cancellationToken);
-        if (plan is null) return Fail<Subscription>(ESubscriptionError.PlanNotFound);
+        var cinema = await cinemaRepository.FindByIdAsync(
+            command.CinemaId, cancellationToken);
 
-        if (await subscriptionRepository.ExistsActiveByCinemaIdAsync(command.CinemaId, cancellationToken))
-            return Fail<Subscription>(ESubscriptionError.ActiveSubscriptionAlreadyExists);
+        if (cinema is null)
+            return Fail<Subscription>(ESubscriptionError.CinemaNotFound);
+
+        var plan = await planRepository.FindByIdAsync(
+            command.PlanId, cancellationToken);
+
+        if (plan is null)
+            return Fail<Subscription>(ESubscriptionError.PlanNotFound);
+
+        if (await subscriptionRepository.ExistsActiveByCinemaIdAsync(
+                command.CinemaId, cancellationToken))
+            return Fail<Subscription>(
+                ESubscriptionError.ActiveSubscriptionAlreadyExists);
 
         var subscription = new Subscription(command);
-        await subscriptionRepository.AddAsync(subscription, cancellationToken);
+
+        await subscriptionRepository.AddAsync(
+            subscription, cancellationToken);
+
         await unitOfWork.CompleteAsync(cancellationToken);
 
         await domainEventPublisher.PublishAsync(
-            new SubscriptionCreatedEvent(subscription.Id, subscription.CinemaId, subscription.PlanId),
+            new SubscriptionCreatedEvent(
+                subscription.Id,
+                subscription.CinemaId,
+                subscription.PlanId),
             cancellationToken);
 
         return Ok(subscription);

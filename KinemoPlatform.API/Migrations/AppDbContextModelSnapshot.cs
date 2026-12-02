@@ -1223,6 +1223,28 @@ namespace KinemoPlatform.API.Migrations
                     b.ToTable("show_seats");
                 });
 
+            modelBuilder.Entity("KinemoPlatform.API.Subscriptions.Domain.Model.Aggregates.Cinema", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_cinemas");
+
+                    b.HasIndex("Name")
+                        .HasDatabaseName("i_x_cinemas_name");
+
+                    b.ToTable("cinemas", (string)null);
+                });
+
             modelBuilder.Entity("KinemoPlatform.API.Subscriptions.Domain.Model.Aggregates.Subscription", b =>
                 {
                     b.Property<int>("Id")
@@ -1262,6 +1284,9 @@ namespace KinemoPlatform.API.Migrations
 
                     b.HasKey("Id")
                         .HasName("p_k_subscriptions");
+
+                    b.HasIndex("CinemaId")
+                        .HasDatabaseName("i_x_subscriptions_cinema_id");
 
                     b.ToTable("subscriptions");
                 });
@@ -1691,6 +1716,18 @@ namespace KinemoPlatform.API.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_show_seats_seat_allocations");
+                });
+
+            modelBuilder.Entity("KinemoPlatform.API.Subscriptions.Domain.Model.Aggregates.Subscription", b =>
+                {
+                    b.HasOne("KinemoPlatform.API.Subscriptions.Domain.Model.Aggregates.Cinema", "Cinema")
+                        .WithMany()
+                        .HasForeignKey("CinemaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("f_k_subscriptions_cinemas_cinema_id");
+
+                    b.Navigation("Cinema");
                 });
 
             modelBuilder.Entity("KinemoPlatform.API.Subscriptions.Domain.Model.Entities.PaymentTransaction", b =>
