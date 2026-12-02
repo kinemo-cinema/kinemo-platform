@@ -5,11 +5,12 @@
 /// </summary>
 public enum EMovieGenre
 {
-    Action,
-    Drama,
-    SciFi,
-    Animation,
-    Horror,
-    Documentary,
-    Other
+    Action = 0,
+    Drama = 1,
+    SciFi = 2,
+    Animation = 3,
+    Horror = 4,
+    Documentary = 5,
+    Comedy = 7,
+    Other = 6
 }

@@ -3,7 +3,6 @@ using KinemoPlatform.API.Movies.Domain.Model.Commands;
 using KinemoPlatform.API.Movies.Domain.Model.Queries;
 using KinemoPlatform.API.Movies.Domain.Model.ValueObjects;
 using KinemoPlatform.API.Movies.Application.Services;
-using KinemoPlatform.API.Movies.Infrastructure.External.FileStorage;
 using KinemoPlatform.API.Movies.Interfaces.REST.Resources;
 using KinemoPlatform.API.Movies.Interfaces.REST.Transform;
 using KinemoPlatform.API.Resources;
@@ -13,25 +12,6 @@ using Microsoft.Extensions.Localization;
 
 namespace KinemoPlatform.API.Movies.Interfaces.REST.Controllers;
 
-/// <summary>
-///     Movies controller.
-/// </summary>
-/// <remarks>
-///     Exposes the REST endpoints of the Movies bounded context (BC01):
-///     movie catalog management and sensory content configuration.
-/// </remarks>
-/// <param name="movieCommandService">
-///     The <see cref="IMovieCommandService" /> to handle command operations.
-/// </param>
-/// <param name="movieQueryService">
-///     The <see cref="IMovieQueryService" /> to handle query operations.
-/// </param>
-/// <param name="sensoryFileStorage">
-///     The <see cref="ISensoryFileStorage" /> to persist sensory file uploads.
-/// </param>
-/// <param name="localizer">
-///     The <see cref="IStringLocalizer{SharedResource}" /> used for localized error messages.
-/// </param>
 [ApiController]
 [Route("api/v1/[controller]")]
 [Produces(MediaTypeNames.Application.Json)]
@@ -39,30 +19,28 @@ namespace KinemoPlatform.API.Movies.Interfaces.REST.Controllers;
 public class MoviesController(
     IMovieCommandService movieCommandService,
     IMovieQueryService movieQueryService,
-    
     IStringLocalizer<SharedResource> localizer) : ControllerBase
 {
-    // ---------------------------------------------------------------------
-    // GET /api/v1/movies/{movieId}
-    // ---------------------------------------------------------------------
     [HttpGet("{movieId:int}")]
     [EndpointSummary("Get Movie by Id")]
     [EndpointDescription("Get a movie by its unique identifier.")]
     [ProducesResponseType(typeof(MovieResource), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetMovieById([FromRoute] int movieId, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetMovieById(
+        [FromRoute] int movieId,
+        CancellationToken cancellationToken)
     {
-        var movie = await movieQueryService.Handle(new GetMovieByIdQuery(movieId), cancellationToken);
+        var movie = await movieQueryService.Handle(
+            new GetMovieByIdQuery(movieId), cancellationToken);
+
         if (movie is null)
-            return Problem(title: localizer["MovieNotFound"].Value, statusCode: StatusCodes.Status404NotFound);
-        var resource = MovieResourceFromEntityAssembler.ToResourceFromEntity(movie);
-        return Ok(resource);
+            return Problem(
+                title: localizer["MovieNotFound"].Value,
+                statusCode: StatusCodes.Status404NotFound);
+
+        return Ok(MovieResourceFromEntityAssembler.ToResourceFromEntity(movie));
     }
 
-    // ---------------------------------------------------------------------
-    // GET /api/v1/movies
-    // ---------------------------------------------------------------------
     [HttpGet]
     [EndpointSummary("Get All Movies")]
     [EndpointDescription("Lists the movies in the catalog. Optionally filter by partial title and/or genre (US05).")]
@@ -72,21 +50,22 @@ public class MoviesController(
         [FromQuery] EMovieGenre? genre,
         CancellationToken cancellationToken)
     {
-        // With no criteria the search returns every movie.
-        var movies = await movieQueryService.Handle(new SearchMoviesQuery(title, genre), cancellationToken);
-        return Ok(movies.Select(MovieResourceFromEntityAssembler.ToResourceFromEntity));
+        var movies = await movieQueryService.Handle(
+            new SearchMoviesQuery(title, genre), cancellationToken);
+
+        return Ok(movies.Select(
+            MovieResourceFromEntityAssembler.ToResourceFromEntity));
     }
 
-    // ---------------------------------------------------------------------
-    // GET /api/v1/movies/search?title=...&genre=...
-    // ---------------------------------------------------------------------
     [HttpGet("genres")]
     [EndpointSummary("Get Movie Genres")]
     [ProducesResponseType(typeof(IEnumerable<MovieGenreResource>), StatusCodes.Status200OK)]
     public IActionResult GetGenres()
     {
         return Ok(Enum.GetValues<EMovieGenre>()
-            .Select(genre => new MovieGenreResource((int)genre, genre.ToString(), string.Empty)));
+            .OrderBy(genre => genre == EMovieGenre.Other ? int.MaxValue : (int)genre)
+            .Select(genre => new MovieGenreResource(
+                (int)genre, genre.ToString(), string.Empty)));
     }
 
     [HttpGet("search")]
@@ -99,32 +78,37 @@ public class MoviesController(
         [FromQuery] EMovieGenre? genre,
         CancellationToken cancellationToken)
     {
-        var movies = await movieQueryService.Handle(new SearchMoviesQuery(title, genre), cancellationToken);
-        var resources = movies.Select(MovieResourceFromEntityAssembler.ToResourceFromEntity);
-        return Ok(resources);
+        var movies = await movieQueryService.Handle(
+            new SearchMoviesQuery(title, genre), cancellationToken);
+
+        return Ok(movies.Select(
+            MovieResourceFromEntityAssembler.ToResourceFromEntity));
     }
 
-    // ---------------------------------------------------------------------
-    // POST /api/v1/movies
-    // ---------------------------------------------------------------------
     [HttpPost]
     [EndpointSummary("Create Movie")]
     [EndpointDescription("Register a new 4D movie in the platform.")]
     [ProducesResponseType(typeof(MovieResource), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> CreateMovie([FromBody] CreateMovieResource resource, CancellationToken cancellationToken)
+    public async Task<IActionResult> CreateMovie(
+        [FromBody] CreateMovieResource resource,
+        CancellationToken cancellationToken)
     {
-        var command = CreateMovieCommandFromResourceAssembler.ToCommandFromResource(resource);
-        var result = await movieCommandService.Handle(command, cancellationToken);
-        return ActionResultFromMovieResultAssembler.ToActionResult(result, this, localizer,
-            movie => CreatedAtAction(nameof(GetMovieById), new { movieId = movie.Id },
+        var command = CreateMovieCommandFromResourceAssembler
+            .ToCommandFromResource(resource);
+
+        var result = await movieCommandService.Handle(
+            command, cancellationToken);
+
+        return ActionResultFromMovieResultAssembler.ToActionResult(
+            result, this, localizer,
+            movie => CreatedAtAction(
+                nameof(GetMovieById),
+                new { movieId = movie.Id },
                 MovieResourceFromEntityAssembler.ToResourceFromEntity(movie)));
     }
 
-    // ---------------------------------------------------------------------
-    // PATCH /api/v1/movies/{movieId}
-    // ---------------------------------------------------------------------
     [HttpPatch("{movieId:int}")]
     [EndpointSummary("Update Movie")]
     [EndpointDescription("Update the basic information of an existing movie.")]
@@ -137,47 +121,75 @@ public class MoviesController(
         [FromBody] UpdateMovieResource resource,
         CancellationToken cancellationToken)
     {
-        var command = UpdateMovieCommandFromResourceAssembler.ToCommandFromResource(resource, movieId);
-        var result = await movieCommandService.Handle(command, cancellationToken);
-        return ActionResultFromMovieResultAssembler.ToActionResult(result, this, localizer,
-            movie => Ok(MovieResourceFromEntityAssembler.ToResourceFromEntity(movie)));
+        var command = UpdateMovieCommandFromResourceAssembler
+            .ToCommandFromResource(resource, movieId);
+
+        var result = await movieCommandService.Handle(
+            command, cancellationToken);
+
+        return ActionResultFromMovieResultAssembler.ToActionResult(
+            result, this, localizer,
+            movie => Ok(
+                MovieResourceFromEntityAssembler.ToResourceFromEntity(movie)));
     }
 
-    // ---------------------------------------------------------------------
-    // POST /api/v1/movies/{movieId}/deactivation
-    // ---------------------------------------------------------------------
     [HttpPost("{movieId:int}/deactivation")]
     [EndpointSummary("Deactivate Movie")]
     [EndpointDescription("Mark a movie as inactive so it cannot be scheduled in new shows (US04).")]
     [ProducesResponseType(typeof(MovieResource), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeactivateMovie([FromRoute] int movieId, CancellationToken cancellationToken)
+    public async Task<IActionResult> DeactivateMovie(
+        [FromRoute] int movieId,
+        CancellationToken cancellationToken)
     {
-        var result = await movieCommandService.Handle(new DeactivateMovieCommand(movieId), cancellationToken);
-        return ActionResultFromMovieResultAssembler.ToActionResult(result, this, localizer,
-            movie => Ok(MovieResourceFromEntityAssembler.ToResourceFromEntity(movie)));
+        var result = await movieCommandService.Handle(
+            new DeactivateMovieCommand(movieId), cancellationToken);
+
+        return ActionResultFromMovieResultAssembler.ToActionResult(
+            result, this, localizer,
+            movie => Ok(
+                MovieResourceFromEntityAssembler.ToResourceFromEntity(movie)));
     }
 
-    // ---------------------------------------------------------------------
-    // GET /api/v1/movies/{movieId}/sensory-content
-    // ---------------------------------------------------------------------
+    [HttpPost("{movieId:int}/activation")]
+    [EndpointSummary("Activate Movie")]
+    [EndpointDescription("Reactivate an inactive movie so it can be scheduled in new shows.")]
+    [ProducesResponseType(typeof(MovieResource), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ActivateMovie(
+        [FromRoute] int movieId,
+        CancellationToken cancellationToken)
+    {
+        var result = await movieCommandService.Handle(
+            new ActivateMovieCommand(movieId), cancellationToken);
+
+        return ActionResultFromMovieResultAssembler.ToActionResult(
+            result, this, localizer,
+            movie => Ok(
+                MovieResourceFromEntityAssembler.ToResourceFromEntity(movie)));
+    }
+
     [HttpGet("{movieId:int}/sensory-content")]
     [EndpointSummary("Get Sensory Content")]
     [EndpointDescription("Get the sensory content configuration associated with a movie.")]
     [ProducesResponseType(typeof(SensoryContentResource), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetSensoryContent([FromRoute] int movieId, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetSensoryContent(
+        [FromRoute] int movieId,
+        CancellationToken cancellationToken)
     {
-        var sensoryContent = await movieQueryService.Handle(new GetSensoryContentByMovieIdQuery(movieId), cancellationToken);
+        var sensoryContent = await movieQueryService.Handle(
+            new GetSensoryContentByMovieIdQuery(movieId), cancellationToken);
+
         if (sensoryContent is null)
-            return Problem(title: localizer["MovieNotFound"].Value, statusCode: StatusCodes.Status404NotFound);
-        var resource = SensoryContentResourceFromEntityAssembler.ToResourceFromEntity(sensoryContent);
-        return Ok(resource);
+            return Problem(
+                title: localizer["MovieNotFound"].Value,
+                statusCode: StatusCodes.Status404NotFound);
+
+        return Ok(SensoryContentResourceFromEntityAssembler
+            .ToResourceFromEntity(sensoryContent));
     }
 
-    // ---------------------------------------------------------------------
-    // POST /api/v1/movies/{movieId}/sensory-file
-    // ---------------------------------------------------------------------
     [HttpPost("{movieId:int}/sensory-file")]
     [Consumes("multipart/form-data")]
     [EndpointSummary("Associate Sensory File")]
@@ -189,27 +201,31 @@ public class MoviesController(
     [Obsolete("Use POST /api/v1/movies/{movieId}/sensory-content/tracks")]
     public async Task<IActionResult> AssociateSensoryFile(
         [FromRoute] int movieId,
-        IFormFile? file,                                    // <-- REMOVED [FromForm] HERE
+        IFormFile? file,
         [FromForm] EEffectType effectType,
         [FromForm] int durationSeconds,
         CancellationToken cancellationToken)
     {
         if (file is null || file.Length == 0)
-            return Problem(title: localizer["SensoryFileRequired"].Value, statusCode: StatusCodes.Status400BadRequest);
+            return Problem(
+                title: localizer["SensoryFileRequired"].Value,
+                statusCode: StatusCodes.Status400BadRequest);
 
         await using var stream = file.OpenReadStream();
+
         var result = await movieCommandService.Handle(
-            new UploadSensoryTrackCommand(movieId, effectType, durationSeconds, file.FileName, stream),
+            new UploadSensoryTrackCommand(
+                movieId, effectType, durationSeconds, file.FileName, stream),
             cancellationToken);
 
-        return ActionResultFromMovieResultAssembler.ToActionResult(result, this, localizer,
-            movie => CreatedAtAction(nameof(GetMovieById), new { movieId = movie.Id },
+        return ActionResultFromMovieResultAssembler.ToActionResult(
+            result, this, localizer,
+            movie => CreatedAtAction(
+                nameof(GetMovieById),
+                new { movieId = movie.Id },
                 MovieResourceFromEntityAssembler.ToResourceFromEntity(movie)));
     }
 
-    // ---------------------------------------------------------------------
-    // POST /api/v1/movies/{movieId}/effects-profile
-    // ---------------------------------------------------------------------
     [HttpPost("{movieId:int}/effects-profile")]
     [EndpointSummary("Configure Effects Profile")]
     [EndpointDescription("Change the sensory intensity level applied to a movie's effects (US06).")]
@@ -222,13 +238,17 @@ public class MoviesController(
         [FromBody] ConfigureEffectsProfileResource resource,
         CancellationToken cancellationToken)
     {
-        var command = ConfigureEffectsProfileCommandFromResourceAssembler.ToCommandFromResource(resource, movieId);
-        var result = await movieCommandService.Handle(command, cancellationToken);
-        return ActionResultFromMovieResultAssembler.ToActionResult(result, this, localizer,
-            movie => Ok(MovieResourceFromEntityAssembler.ToResourceFromEntity(movie)));
+        var command = ConfigureEffectsProfileCommandFromResourceAssembler
+            .ToCommandFromResource(resource, movieId);
+
+        var result = await movieCommandService.Handle(
+            command, cancellationToken);
+
+        return ActionResultFromMovieResultAssembler.ToActionResult(
+            result, this, localizer,
+            movie => Ok(
+                MovieResourceFromEntityAssembler.ToResourceFromEntity(movie)));
     }
-    
-        // ---- Sensory content as a sub-resource ----
 
     [HttpPatch("{movieId:int}/sensory-content")]
     [EndpointSummary("Update Sensory Content")]
@@ -241,10 +261,16 @@ public class MoviesController(
         [FromBody] ConfigureEffectsProfileResource resource,
         CancellationToken cancellationToken)
     {
-        var command = ConfigureEffectsProfileCommandFromResourceAssembler.ToCommandFromResource(resource, movieId);
-        var result = await movieCommandService.Handle(command, cancellationToken);
-        return ActionResultFromMovieResultAssembler.ToActionResult(result, this, localizer,
-            movie => Ok(SensoryContentResourceFromEntityAssembler.ToResourceFromEntity(movie.SensoryContent)));
+        var command = ConfigureEffectsProfileCommandFromResourceAssembler
+            .ToCommandFromResource(resource, movieId);
+
+        var result = await movieCommandService.Handle(
+            command, cancellationToken);
+
+        return ActionResultFromMovieResultAssembler.ToActionResult(
+            result, this, localizer,
+            movie => Ok(SensoryContentResourceFromEntityAssembler
+                .ToResourceFromEntity(movie.SensoryContent)));
     }
 
     [HttpPost("{movieId:int}/sensory-content/tracks")]
@@ -263,48 +289,77 @@ public class MoviesController(
         CancellationToken cancellationToken)
     {
         if (file is null || file.Length == 0)
-            return Problem(title: localizer["SensoryFileRequired"].Value, statusCode: StatusCodes.Status400BadRequest);
+            return Problem(
+                title: localizer["SensoryFileRequired"].Value,
+                statusCode: StatusCodes.Status400BadRequest);
 
         await using var stream = file.OpenReadStream();
+
         var result = await movieCommandService.Handle(
-            new UploadSensoryTrackCommand(movieId, effectType, durationSeconds, file.FileName, stream),
+            new UploadSensoryTrackCommand(
+                movieId, effectType, durationSeconds, file.FileName, stream),
             cancellationToken);
 
-        return ActionResultFromMovieResultAssembler.ToActionResult(result, this, localizer, movie =>
-        {
-            // One track per effect type, so the effect type identifies the track that was just added.
-            var track = movie.SensoryContent.Tracks.First(t => t.EffectType == effectType);
-            return CreatedAtAction(nameof(GetSensoryTrackById), new { movieId, trackId = track.Id },
-                SensoryTrackResourceFromEntityAssembler.ToResourceFromEntity(track));
-        });
+        return ActionResultFromMovieResultAssembler.ToActionResult(
+            result, this, localizer, movie =>
+            {
+                var track = movie.SensoryContent.Tracks
+                    .First(t => t.EffectType == effectType);
+
+                return CreatedAtAction(
+                    nameof(GetSensoryTrackById),
+                    new { movieId, trackId = track.Id },
+                    SensoryTrackResourceFromEntityAssembler
+                        .ToResourceFromEntity(track));
+            });
     }
 
     [HttpGet("{movieId:int}/sensory-content/tracks")]
     [EndpointSummary("List Sensory Tracks")]
     [ProducesResponseType(typeof(IEnumerable<SensoryTrackResource>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetSensoryTracks([FromRoute] int movieId, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetSensoryTracks(
+        [FromRoute] int movieId,
+        CancellationToken cancellationToken)
     {
-        var sensoryContent = await movieQueryService.Handle(new GetSensoryContentByMovieIdQuery(movieId), cancellationToken);
+        var sensoryContent = await movieQueryService.Handle(
+            new GetSensoryContentByMovieIdQuery(movieId), cancellationToken);
+
         if (sensoryContent is null)
-            return Problem(title: localizer["MovieNotFound"].Value, statusCode: StatusCodes.Status404NotFound);
-        return Ok(sensoryContent.Tracks.Select(SensoryTrackResourceFromEntityAssembler.ToResourceFromEntity));
+            return Problem(
+                title: localizer["MovieNotFound"].Value,
+                statusCode: StatusCodes.Status404NotFound);
+
+        return Ok(sensoryContent.Tracks.Select(
+            SensoryTrackResourceFromEntityAssembler.ToResourceFromEntity));
     }
 
     [HttpGet("{movieId:int}/sensory-content/tracks/{trackId:int}")]
     [EndpointSummary("Get Sensory Track")]
     [ProducesResponseType(typeof(SensoryTrackResource), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetSensoryTrackById([FromRoute] int movieId, [FromRoute] int trackId,
+    public async Task<IActionResult> GetSensoryTrackById(
+        [FromRoute] int movieId,
+        [FromRoute] int trackId,
         CancellationToken cancellationToken)
     {
-        var sensoryContent = await movieQueryService.Handle(new GetSensoryContentByMovieIdQuery(movieId), cancellationToken);
-        if (sensoryContent is null)
-            return Problem(title: localizer["MovieNotFound"].Value, statusCode: StatusCodes.Status404NotFound);
+        var sensoryContent = await movieQueryService.Handle(
+            new GetSensoryContentByMovieIdQuery(movieId), cancellationToken);
 
-        var track = sensoryContent.Tracks.FirstOrDefault(t => t.Id == trackId);
+        if (sensoryContent is null)
+            return Problem(
+                title: localizer["MovieNotFound"].Value,
+                statusCode: StatusCodes.Status404NotFound);
+
+        var track = sensoryContent.Tracks
+            .FirstOrDefault(t => t.Id == trackId);
+
         if (track is null)
-            return Problem(title: localizer["SensoryTrackNotFound"].Value, statusCode: StatusCodes.Status404NotFound);
-        return Ok(SensoryTrackResourceFromEntityAssembler.ToResourceFromEntity(track));
+            return Problem(
+                title: localizer["SensoryTrackNotFound"].Value,
+                statusCode: StatusCodes.Status404NotFound);
+
+        return Ok(SensoryTrackResourceFromEntityAssembler
+            .ToResourceFromEntity(track));
     }
 }
